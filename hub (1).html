@@ -1,202 +1,616 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="">
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>独立游戏合集导航 - anixaaa325.github.io</title>
-<script src="https://cdn.jsdelivr.net/npm/react@19/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@19/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>游戏导航 · Game Hub</title>
+
+<!-- Tailwind CSS (CDN) -->
 <script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { darkMode: 'class' }</script>
-</head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
-<div id="root"></div>
-<script type="text/babel">
-const { useState, useEffect } = React;
-
-const INITIAL_GAMES = [{"id":"auto-drive-game","title":"自动驾驶 (仿真模拟)","description":"沉浸式的自动驾驶模拟体验与危机应对互动。","playUrl":"https://anixaaa325.github.io/auto-drive/","githubUrl":"https://github.com/anixaaa325/auto-drive","category":"模拟驾驶","htmlContent":"<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>自动驾驶</title>\n<style>\n*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}\nhtml,body{\n  width:100%;height:100%;overflow:hidden;background:#e8edf2;\n  display:flex;align-items:center;justify-content:center;\n  font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",sans-serif;\n  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;\n  user-select:none;-webkit-user-select:none;\n}\nbody::before{\n  content:\"\";position:fixed;inset:0;pointer-events:none;\n  background:radial-gradient(ellipse 70% 55% at 50% 42%,#f8fafc 0%,#dfe5ec 72%);\n}\n.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transform-origin:center center}\n.phone{\n  position:relative;width:418px;height:872px;padding:14px;border-radius:54px;\n  background:linear-gradient(155deg,#f0f3f7,#d8dee6 55%,#c8cfd8);\n  box-shadow:0 0 0 2px #b8c0ca,0 0 0 3px #d8dee6,0 34px 80px -22px rgba(60,80,110,.35);\n}\n.screen{position:relative;width:390px;height:844px;border-radius:42px;background:#eef2f7;overflow:hidden}\n.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:112px;height:30px;border-radius:16px;background:#1a1c22;z-index:60}\n.statusbar{position:absolute;top:0;left:0;right:0;height:44px;z-index:55;display:flex;align-items:center;justify-content:space-between;padding:0 24px;color:#3a4250;font-size:12.5px;font-weight:600}\n.dashboard{position:absolute;top:44px;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#f4f7fa,#e8eef5)}\n.speed-area{flex:1;position:relative;display:flex;align-items:center;justify-content:center}\n.speed-ring{position:relative;width:280px;height:280px}\n.speed-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}\n.ring-bg{stroke:#e0e8f0;stroke-width:14;fill:none}\n.ring-fg{stroke:#4a9eff;stroke-width:14;fill:none;stroke-linecap:round}\n.speed-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}\n.speed-value{font-size:76px;font-weight:300;color:#1a2230;line-height:1}\n.action-bar{position:absolute;bottom:72px;left:0;right:0;z-index:25;display:flex;justify-content:center;gap:10px}\n.action-btn{padding:12px 24px;border-radius:24px;border:none;background:#4a9eff;color:#fff;font-size:13px;font-weight:650;cursor:pointer;box-shadow:0 6px 18px rgba(74,158,255,.5)}\n.action-btn.warn{background:#e85a4a}\n</style>\n</head>\n<body>\n<div class=\"stage\">\n  <div class=\"phone\">\n    <div class=\"screen\">\n      <div class=\"island\"></div>\n      <div class=\"statusbar\"><span>12:04</span><span>82%</span></div>\n      <div class=\"dashboard\">\n        <div style=\"padding:20px;text-align:center;font-weight:bold;color:#3a4250;\">自动驾驶仿真系统</div>\n        <div class=\"speed-area\">\n          <div class=\"speed-ring\">\n            <svg viewBox=\"0 0 280 280\">\n              <circle class=\"ring-bg\" cx=\"140\" cy=\"140\" r=\"120\"/>\n              <circle class=\"ring-fg\" cx=\"140\" cy=\"140\" r=\"120\" stroke-dasharray=\"754\" stroke-dashoffset=\"200\"/>\n            </svg>\n            <div class=\"speed-center\">\n              <div class=\"speed-value\">80</div>\n              <div style=\"font-size:13px;color:#8a94a6;\">km/h</div>\n            </div>\n          </div>\n        </div>\n      </div>\n      <div class=\"action-bar\">\n        <button class=\"action-btn\" onclick=\"alert('已确认前方路况')\">确认路况</button>\n        <button class=\"action-btn warn\" onclick=\"alert('紧急接管触发！')\">接管车辆</button>\n      </div>\n    </div>\n  </div>\n</div>\n</body>\n</html>"}];
-
-function App() {
-  const [games, setGames] = useState(() => {
-    try {
-      const saved = localStorage.getItem("nexus_arcade_collection_v11");
-      return saved ? JSON.parse(saved) : INITIAL_GAMES;
-    } catch(e) { return INITIAL_GAMES; }
-  });
-  const [isDark, setIsDark] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [adminPassword, setAdminPassword] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [activeGameModal, setActiveGameModal] = useState(null);
-  const [showManageModal, setShowManageModal] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [playUrl, setPlayUrl] = useState("");
-  const [githubUrl, setGithubUrl] = useState("");
-  const [category, setCategory] = useState("模拟驾驶");
-  const [htmlContent, setHtmlContent] = useState("");
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-  }, [isDark]);
-
-  useEffect(() => {
-    localStorage.setItem("nexus_arcade_collection_v11", JSON.stringify(games));
-  }, [games]);
-
-  const handleLogin = (e) => {
-    e.preventDefault();
-    if (adminPassword === "325zjhsdsb") {
-      setIsAdmin(true);
-      setShowLoginModal(false);
-      setAdminPassword("");
-      setLoginError("");
-    } else {
-      setLoginError("密码错误");
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['system-ui', '-apple-system', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'sans-serif']
+        }
+      }
     }
   };
+</script>
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target.result;
-      if (content) {
-        setHtmlContent(content);
-        if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ""));
-      }
-    };
-    reader.readAsText(file);
-  };
+<!-- 提前应用主题，避免闪烁 -->
+<script>
+  (function () {
+    try {
+      var s = localStorage.getItem('gamehub-theme');
+      var d = s === 'dark' || (s === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (d) document.documentElement.classList.add('dark');
+    } catch (e) {}
+  })();
+</script>
 
-  const handleSaveGame = (e) => {
-    e.preventDefault();
-    const newGame = {
-      id: `game-${Date.now()}`,
-      title: title.trim(),
-      description: description.trim(),
-      playUrl: playUrl.trim() || "https://anixaaa325.github.io/",
-      githubUrl: githubUrl.trim(),
-      category: category.trim() || "网页游戏",
-      htmlContent
-    };
-    setGames([newGame, ...games]);
-    setShowManageModal(false);
-    setTitle(""); setDescription(""); setPlayUrl(""); setGithubUrl(""); setHtmlContent("");
-  };
+<!-- React 18 + Babel -->
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
+<style>
+  html { scroll-behavior: smooth; }
+  body { -webkit-font-smoothing: antialiased; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, .45); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, .7); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .fade-in { animation: fadeIn .18s ease-out; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px) scale(.99); }
+    to { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 antialiased dark:bg-slate-900 dark:text-slate-100">
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ============================================================
+ *  管理员密码（静态页面，仅做前端简单校验）
+ * ============================================================ */
+const ADMIN_PASSWORD = "325zjhsdsb";
+
+/* ============================================================
+ *  游戏列表 —— 直接写死在源码里（不使用 localStorage）
+ *  新增游戏：把 HTML 文件放到仓库 auto-drive/ 目录下，
+ *  然后在下面数组中追加一条配置即可。
+ * ============================================================ */
+const GAMES = [
+  {
+    title: "自动驾驶仿真模拟",
+    path: "auto-drive/index.html",
+    desc: "在浏览器中体验自动驾驶仿真，观察车辆感知、决策与控制的完整过程。",
+    emoji: "🚗",
+    tag: "模拟驾驶"
+  }
+];
+
+const THEME_KEY = "gamehub-theme";
+
+function getInitialDark() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark") return true;
+    if (saved === "light") return false;
+  } catch (e) {}
+  return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+/* ============================================================
+ *  通用弹窗
+ * ============================================================ */
+function Modal({ title, subtitle, onClose, children, width }) {
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
-      <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900/60 px-4 py-2.5 text-center text-xs text-amber-800 dark:text-amber-300 font-medium">
-        ⚠️ 提醒：含轻微恐怖与惊悚元素，请谨慎游玩。
-      </div>
-
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold">🎮</div>
-          <div>
-            <h1 className="text-base font-bold text-slate-900 dark:text-white leading-tight">独立游戏合集导航</h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">anixaaa325.github.io</p>
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className={"fade-in w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800 " + (width || "max-w-md")}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold leading-tight">{title}</h3>
+            {subtitle ? (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+            ) : null}
           </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button onClick={() => setIsDark(!isDark)} className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
-            {isDark ? "☀️" : "🌙"}
+          <button
+            onClick={onClose}
+            aria-label="关闭"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+          >
+            ✕
           </button>
-          {isAdmin && (
-            <button onClick={() => setShowManageModal(true)} className="px-3.5 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl">
-              + 上传游戏
-            </button>
-          )}
         </div>
-      </header>
-
-      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-12 space-y-8">
-        <div className="text-center space-y-2">
-          <h2 className="text-2xl md:text-3xl font-bold">网页游戏作品大厅</h2>
-          <p className="text-xs text-slate-500">点击游戏卡片即可直接进入游玩</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {games.map(g => (
-            <div key={g.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-xs">
-              <div className="space-y-3">
-                <span className="text-[11px] font-mono px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-semibold">{g.category}</span>
-                <h3 className="text-base font-bold">{g.title}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{g.description}</p>
-              </div>
-              <button 
-                onClick={() => g.htmlContent ? setActiveGameModal(g) : window.open(g.playUrl, "_blank")}
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-              >
-                进入游戏
-              </button>
-            </div>
-          ))}
-        </div>
-      </main>
-
-      {activeGameModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl flex flex-col h-[90vh]">
-            <div className="px-6 py-3 bg-slate-900 text-white flex items-center justify-between">
-              <span className="text-xs font-bold font-mono">{activeGameModal.title}</span>
-              <button onClick={() => setActiveGameModal(null)} className="text-white">✕</button>
-            </div>
-            <iframe srcDoc={activeGameModal.htmlContent} className="w-full h-full border-0" sandbox="allow-scripts allow-same-origin" />
-          </div>
-        </div>
-      )}
-
-      {showLoginModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold">管理员身份验证</h3>
-            <form onSubmit={handleLogin} className="space-y-3">
-              <input type="password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} placeholder="密码" className="w-full p-3 bg-slate-50 dark:bg-slate-800 border rounded-xl text-xs" />
-              {loginError && <p className="text-xs text-rose-500">{loginError}</p>}
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setShowLoginModal(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs rounded-xl">取消</button>
-                <button type="submit" className="px-4 py-2 bg-blue-600 text-white text-xs rounded-xl">登录</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {showManageModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold">上传/添加新游戏</h3>
-            <form onSubmit={handleSaveGame} className="space-y-3">
-              <div className="p-3 bg-blue-50 dark:bg-blue-950/50 rounded-xl space-y-1">
-                <label className="text-xs font-semibold text-blue-900 dark:text-blue-300">上传 HTML 文件 (.html)</label>
-                <input type="file" accept=".html,.htm" onChange={handleFileUpload} className="w-full text-xs" />
-              </div>
-              <input type="text" required value={title} onChange={e => setTitle(e.target.value)} placeholder="游戏名称" className="w-full p-3 bg-slate-50 dark:bg-slate-800 border rounded-xl text-xs" />
-              <input type="text" value={category} onChange={e => setCategory(e.target.value)} placeholder="分类标签" className="w-full p-3 bg-slate-50 dark:bg-slate-800 border rounded-xl text-xs" />
-              <textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} placeholder="游戏简短描述" className="w-full p-3 bg-slate-50 dark:bg-slate-800 border rounded-xl text-xs" />
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setShowManageModal(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs rounded-xl">取消</button>
-                <button type="submit" className="px-4 py-2 bg-blue-600 text-white text-xs rounded-xl">保存</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6 text-center text-xs text-slate-400">
-        <p>独立游戏合集导航 —— anixaaa325.github.io</p>
-        <button onClick={() => setShowLoginModal(true)} className="text-[11px] text-slate-300 dark:text-slate-600 hover:text-slate-500 mt-1">© 2026 anixaaa325. All rights reserved.</button>
-      </footer>
+        <div className="max-h-[75vh] overflow-y-auto px-5 py-4">{children}</div>
+      </div>
     </div>
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+/* ============================================================
+ *  管理员登录弹窗
+ * ============================================================ */
+function AdminLoginModal({ onClose, onSuccess }) {
+  const [pwd, setPwd] = useState("");
+  const [err, setErr] = useState("");
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (pwd === ADMIN_PASSWORD) {
+      setPwd("");
+      setErr("");
+      onSuccess();
+    } else {
+      setErr("密码错误，请重新输入");
+    }
+  };
+
+  return (
+    <Modal title="管理员登录" subtitle="登录后可解锁「上传游戏」功能" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <div>
+          <label className="mb-1.5 block text-sm font-medium">管理员密码</label>
+          <input
+            type="password"
+            value={pwd}
+            autoFocus
+            onChange={(e) => { setPwd(e.target.value); setErr(""); }}
+            placeholder="请输入管理员密码"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          />
+          {err ? <p className="mt-1.5 text-xs text-rose-500">{err}</p> : null}
+        </div>
+        <button
+          type="submit"
+          className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[0.99]"
+        >
+          登录
+        </button>
+        <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
+          本页为纯静态页面，密码仅用于前端展示控制
+        </p>
+      </form>
+    </Modal>
+  );
+}
+
+/* ============================================================
+ *  上传游戏弹窗（下载文件 + 生成配置代码片段）
+ * ============================================================ */
+function UploadModal({ onClose }) {
+  const [file, setFile] = useState(null);
+  const [title, setTitle] = useState("");
+  const [desc, setDesc] = useState("");
+  const [snippet, setSnippet] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [tip, setTip] = useState("");
+  const fileRef = useRef(null);
+
+  const buildSnippet = useCallback((name, t, d) => {
+    const finalTitle = (t || "").trim() || name.replace(/\.html?$/i, "");
+    const finalDesc = (d || "").trim() || "暂无简介";
+    return [
+      "{",
+      '    title: ' + JSON.stringify(finalTitle) + ",",
+      '    path: "auto-drive/' + name + '",',
+      "    desc: " + JSON.stringify(finalDesc) + ",",
+      '    emoji: "🎮",',
+      '    tag: "自定义",',
+      "  },"
+    ].join("\n");
+  }, []);
+
+  useEffect(() => {
+    if (file) setSnippet(buildSnippet(file.name, title, desc));
+  }, [file, title, desc, buildSnippet]);
+
+  const handleFile = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (!/\.html?$/i.test(f.name)) {
+      setTip("⚠️ 仅支持 .html / .htm 文件，请重新选择");
+      return;
+    }
+    setFile(f);
+    setTitle(f.name.replace(/\.html?$/i, ""));
+    setDesc("");
+    setCopied(false);
+
+    // 自动把选中的文件下载到本地（浏览器下载目录）
+    try {
+      const url = URL.createObjectURL(f);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      setTip("✅ 已开始下载「" + f.name + "」，请在浏览器下载目录中确认。");
+    } catch (err) {
+      setTip("⚠️ 自动下载失败，请手动保存该文件。");
+    }
+    // 允许重复选择同一个文件
+    e.target.value = "";
+  };
+
+  const copySnippet = async () => {
+    if (!snippet) return;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (err) {
+      const ta = document.createElement("textarea");
+      ta.value = snippet;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      } catch (e2) {
+        setTip("⚠️ 复制失败，请手动选中代码复制。");
+      }
+      ta.remove();
+    }
+  };
+
+  const reset = () => {
+    setFile(null);
+    setTitle("");
+    setDesc("");
+    setSnippet("");
+    setTip("");
+    setCopied(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  return (
+    <Modal
+      title="上传游戏"
+      subtitle="静态站点无法写入仓库：此处会下载文件并生成配置片段，由你手动提交"
+      onClose={onClose}
+      width="max-w-2xl"
+    >
+      <div className="space-y-5">
+        {/* 选择文件 */}
+        <div>
+          <label className="mb-1.5 block text-sm font-medium">1. 选择本地 HTML 文件</label>
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-7 text-center transition hover:border-indigo-400 hover:bg-indigo-50/60 dark:border-slate-600 dark:bg-slate-900/60 dark:hover:border-indigo-500 dark:hover:bg-indigo-500/10">
+            <span className="text-2xl">📄</span>
+            <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {file ? file.name : "点击选择 .html / .htm 文件"}
+            </span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              选择后浏览器会自动将该文件下载到本地
+            </span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".html,.htm,text/html"
+              onChange={handleFile}
+              className="hidden"
+            />
+          </label>
+          {tip ? (
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{tip}</p>
+          ) : null}
+        </div>
+
+        {/* 标题 / 描述 */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">游戏标题</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="例如：我的小游戏"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">游戏简介（可选）</label>
+            <input
+              type="text"
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              placeholder="一句话描述这个游戏"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
+        </div>
+
+        {/* 代码片段 */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="block text-sm font-medium">2. 复制配置代码片段</label>
+            <button
+              type="button"
+              onClick={copySnippet}
+              disabled={!snippet}
+              className={
+                "rounded-lg px-3 py-1.5 text-xs font-semibold transition " +
+                (snippet
+                  ? copied
+                    ? "bg-emerald-600 text-white"
+                    : "bg-indigo-600 text-white hover:bg-indigo-500"
+                  : "cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500")
+              }
+            >
+              {copied ? "✓ 已复制" : "一键复制"}
+            </button>
+          </div>
+          <pre className="max-h-56 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-[12px] leading-relaxed text-emerald-300 dark:border-slate-700">
+{snippet || "// 选择文件后将在此生成配置代码片段"}
+          </pre>
+        </div>
+
+        {/* 操作步骤 */}
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <p className="mb-1.5 font-semibold">📌 后续手动操作步骤</p>
+          <ol className="list-inside list-decimal space-y-1">
+            <li>在浏览器下载目录中找到刚刚下载的 HTML 文件；</li>
+            <li>把它上传到仓库根目录下的 <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono dark:bg-amber-500/20">auto-drive/</code> 目录；</li>
+            <li>打开本页源码，把复制的配置粘贴进 <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono dark:bg-amber-500/20">GAMES</code> 数组；</li>
+            <li>提交并推送到 GitHub，等待 Pages 重新构建即可生效。</li>
+          </ol>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={reset}
+            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            重置
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
+          >
+            完成
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* ============================================================
+ *  游戏内嵌弹窗（iframe，禁止新标签页）
+ * ============================================================ */
+function GameModal({ game, onClose }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm sm:p-6">
+      <div className="fade-in flex h-full w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl dark:bg-slate-900 sm:h-[90vh] sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-lg">
+              {game.emoji || "🎮"}
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-semibold sm:text-base">{game.title}</h3>
+              <p className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">{game.path}</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="shrink-0 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-600 sm:text-sm"
+          >
+            关闭游戏
+          </button>
+        </div>
+        <div className="relative flex-1 bg-slate-100 dark:bg-slate-950">
+          <iframe
+            key={game.path}
+            src={game.path}
+            title={game.title}
+            sandbox="allow-scripts allow-same-origin"
+            allow="fullscreen; gamepad; autoplay"
+            className="h-full w-full border-0"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+ *  游戏卡片
+ * ============================================================ */
+function GameCard({ game, onOpen }) {
+  return (
+    <button
+      onClick={onOpen}
+      className="group relative flex flex-col items-start overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-indigo-400 hover:shadow-xl hover:shadow-indigo-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-500"
+    >
+      <div className="mb-4 flex w-full items-start justify-between gap-2">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-2xl shadow-lg shadow-indigo-500/25">
+          {game.emoji || "🎮"}
+        </div>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+          {game.tag || "游戏"}
+        </span>
+      </div>
+      <h3 className="text-base font-semibold leading-tight">{game.title}</h3>
+      <p className="mt-1.5 line-clamp-2 flex-1 text-sm text-slate-500 dark:text-slate-400">
+        {game.desc || "暂无简介"}
+      </p>
+      <div className="mt-4 flex w-full items-center justify-between gap-2">
+        <span className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">
+          {game.path}
+        </span>
+        <span className="shrink-0 text-sm font-semibold text-indigo-600 transition group-hover:translate-x-0.5 dark:text-indigo-400">
+          开始 →
+        </span>
+      </div>
+    </button>
+  );
+}
+
+/* ============================================================
+ *  主应用
+ * ============================================================ */
+function App() {
+  const [dark, setDark] = useState(getInitialDark);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
+  const [activeGame, setActiveGame] = useState(null);
+
+  /* 主题应用 */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (dark) root.classList.add("dark");
+    else root.classList.remove("dark");
+    try {
+      localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+    } catch (e) {}
+  }, [dark]);
+
+  /* ESC 关闭所有弹层 */
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (activeGame) setActiveGame(null);
+      else if (showUpload) setShowUpload(false);
+      else if (showLogin) setShowLogin(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeGame, showUpload, showLogin]);
+
+  /* 弹层打开时锁定页面滚动 */
+  const anyModalOpen = !!activeGame || showUpload || showLogin;
+  useEffect(() => {
+    document.body.style.overflow = anyModalOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [anyModalOpen]);
+
+  const logout = () => {
+    setIsAdmin(false);
+    setShowUpload(false);
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* 顶部警告提示条 */}
+      <div className="bg-amber-400 px-4 py-2 text-center text-[12px] font-medium leading-relaxed text-amber-950 dark:bg-amber-500/20 dark:text-amber-200">
+        ⚠️ 提示：本站为静态托管游戏导航页，所有游戏均在页面内以沙盒 iframe 运行，请勿在游戏中填写真实隐私信息。
+      </div>
+
+      {/* 顶栏 */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-lg shadow-lg shadow-indigo-500/30">
+              🎮
+            </div>
+            <div>
+              <h1 className="text-base font-bold leading-tight sm:text-lg">游戏导航</h1>
+              <p className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:block">
+                Game Hub · 即点即玩
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isAdmin ? (
+              <>
+                <span className="hidden rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 sm:inline">
+                  管理员已登录
+                </span>
+                <button
+                  onClick={logout}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  退出
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => setShowLogin(true)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                管理员登录
+              </button>
+            )}
+
+            <button
+              onClick={() => setDark(!dark)}
+              title={dark ? "切换到浅色模式" : "切换到深色模式"}
+              aria-label="切换主题"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-base transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              {dark ? "☀️" : "🌙"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* 主体 */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">全部游戏</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              共 {GAMES.length} 款 · 点击卡片即可在本页内直接游玩
+            </p>
+          </div>
+          {isAdmin ? (
+            <button
+              onClick={() => setShowUpload(true)}
+              className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[0.99]"
+            >
+              + 上传游戏
+            </button>
+          ) : null}
+        </div>
+
+        {GAMES.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            暂无游戏，请在源码的 GAMES 数组中添加配置。
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {GAMES.map((g) => (
+              <GameCard key={g.path} game={g} onOpen={() => setActiveGame(g)} />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* 底部版权栏 */}
+      <footer className="mt-auto border-t border-slate-200 bg-white/70 py-6 text-center text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+        <p>© {new Date().getFullYear()} 游戏导航 · 由 GitHub Pages 静态托管 · 仅供学习与娱乐</p>
+        <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+          所有游戏均在页面内 iframe 沙盒中运行，不会跳转新标签页
+        </p>
+      </footer>
+
+      {/* 弹层 */}
+      {activeGame ? (
+        <GameModal game={activeGame} onClose={() => setActiveGame(null)} />
+      ) : null}
+
+      {showLogin ? (
+        <AdminLoginModal
+          onClose={() => setShowLogin(false)}
+          onSuccess={() => {
+            setIsAdmin(true);
+            setShowLogin(false);
+          }}
+        />
+      ) : null}
+
+      {showUpload && isAdmin ? (
+        <UploadModal onClose={() => setShowUpload(false)} />
+      ) : null}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
 </script>
 </body>
 </html>
