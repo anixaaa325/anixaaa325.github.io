@@ -89,18 +89,15 @@ function getInitialDark() {
 /* ============================================================
  *  通用弹窗
  * ============================================================ */
-function Modal({ title, subtitle, onClose, children, width }) {
+function Modal({ title, onClose, children, width }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className={"fade-in w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800 " + (width || "max-w-md")} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
-          <div className="min-w-0">
-            <h3 className="text-lg font-semibold leading-tight">{title}</h3>
-            {subtitle ? <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p> : null}
-          </div>
+        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
+          <h3 className="text-lg font-semibold leading-tight">{title}</h3>
           <button onClick={onClose} className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200">✕</button>
         </div>
-        <div className="max-h-[75vh] overflow-y-auto px-5 py-4">{children}</div>
+        <div className="max-h-[80vh] overflow-y-auto px-5 py-4">{children}</div>
       </div>
     </div>
   );
@@ -123,10 +120,10 @@ function AdminLoginModal({ onClose, onSuccess }) {
   };
 
   return (
-    <Modal title="管理员登录" subtitle="登录后可解锁「上传游戏」功能" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+    <Modal title="管理员登录" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4 pt-2">
         <div>
-          <label className="mb-1.5 block text-sm font-medium">管理员密码</label>
+          <label className="mb-1.5 block text-sm font-medium">密码</label>
           <input type="password" value={pwd} autoFocus onChange={(e) => { setPwd(e.target.value); setErr(""); }} placeholder="请输入管理员密码" className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
           {err ? <p className="mt-1.5 text-xs text-rose-500">{err}</p> : null}
         </div>
@@ -137,48 +134,57 @@ function AdminLoginModal({ onClose, onSuccess }) {
 }
 
 /* ============================================================
- *  上传游戏弹窗（自动上传 + 一键生成代码）
+ *  批量上传游戏弹窗（自动上传 + 持久生成代码）
  * ============================================================ */
 function UploadModal({ onClose }) {
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [tip, setTip] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState(false);
-  const [generatedCode, setGeneratedCode] = useState("");
+  const [generatedCodes, setGeneratedCodes] = useState("");
   const [copied, setCopied] = useState(false);
   const fileRef = useRef(null);
 
   const handleFile = (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    if (!/\.html?$/i.test(f.name)) {
-      setTip("⚠️ 仅支持 .html / .htm 文件，请重新选择");
-      return;
+    const fList = e.target.files;
+    if (!fList || fList.length === 0) return;
+    
+    // 过滤非 HTML 文件
+    const validFiles = Array.from(fList).filter(f => /\.html?$/i.test(f.name));
+    if (validFiles.length !== fList.length) {
+      setTip("⚠️ 已自动过滤非 HTML 文件，仅支持 .html / .htm");
+    } else {
+      setTip("");
     }
-    setFile(f);
-    setUploaded(false);
-    setGeneratedCode("");
+    
+    setFiles(prev => [...prev, ...validFiles]);
     setCopied(false);
-    setTip("");
-    e.target.value = "";
+    e.target.value = ""; // 允许重复选择
   };
 
-  const handleUpload = () => {
-    if (!file) {
-      setTip("⚠️ 请先选择一个 HTML 文件");
+  const handleUpload = async () => {
+    if (files.length === 0) {
+      setTip("⚠️ 请先选择至少一个 HTML 文件");
       return;
     }
 
     setUploading(true);
-    setTip("⏳ 正在上传到 GitHub，请稍候...");
+    setTip(`⏳ 正在上传 ${files.length} 个文件，请稍候...`);
+    
+    let newCodes = "";
+    let successCount = 0;
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const fileContent = event.target.result;
-      const base64Content = btoa(unescape(encodeURIComponent(fileContent)));
-
+    for (const file of files) {
       try {
+        const fileContent = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (event) => resolve(event.target.result);
+          reader.onerror = (e) => reject(e);
+          reader.readAsText(file);
+        });
+
+        const base64Content = btoa(unescape(encodeURIComponent(fileContent)));
         const WORKER_URL = "https://plain-mud-b55a.3511158918.workers.dev";
+        
         const response = await fetch(WORKER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -189,37 +195,38 @@ function UploadModal({ onClose }) {
           })
         });
 
-        const result = await response.json();
         if (response.ok) {
-          setUploading(false);
-          setUploaded(true);
-          setTip(`✅ 上传成功！文件已保存到 auto-drive/${file.name}`);
-          
-          // 自动生成配置代码片段（把文件名作为默认标题）
+          successCount++;
           const defaultTitle = file.name.replace(/\.html?$/i, "");
-          const codeStr = `  {\n    title: "${defaultTitle}",\n    path: "auto-drive/${file.name}",\n    desc: "暂无简介",\n    emoji: "🎮",\n    tag: "网页游戏"\n  },`;
-          setGeneratedCode(codeStr);
-        } else {
-          setUploading(false);
-          setTip(`❌ 上传失败：${result.message || "请检查后台配置"}`);
+          newCodes += `  {\n    title: "${defaultTitle}",\n    path: "auto-drive/${file.name}",\n    desc: "暂无简介",\n    emoji: "🎮",\n    tag: "网页游戏"\n  },\n`;
         }
       } catch (err) {
-        setUploading(false);
-        setTip(`❌ 网络错误：${err.message}`);
+        console.error(`上传失败: ${file.name}`, err);
       }
-    };
-    reader.readAsText(file);
+    }
+
+    setUploading(false);
+    setFiles([]); 
+    if (fileRef.current) fileRef.current.value = "";
+
+    if (successCount > 0) {
+      setTip(`✅ 成功上传 ${successCount} 个文件！请复制下方代码到 GitHub。`);
+      // 将新代码追加到已有代码的后面
+      setGeneratedCodes(prev => prev + newCodes);
+    } else {
+      setTip("❌ 上传失败，请检查网络或 Cloudflare 设置。");
+    }
   };
 
   const copyCode = async () => {
-    if (!generatedCode) return;
+    if (!generatedCodes) return;
     try {
-      await navigator.clipboard.writeText(generatedCode);
+      await navigator.clipboard.writeText(generatedCodes);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       const ta = document.createElement("textarea");
-      ta.value = generatedCode;
+      ta.value = generatedCodes;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand("copy");
@@ -229,65 +236,59 @@ function UploadModal({ onClose }) {
     }
   };
 
-  const reset = () => {
-    setFile(null);
-    setTip("");
-    setUploading(false);
-    setUploaded(false);
-    setGeneratedCode("");
-    setCopied(false);
-    if (fileRef.current) fileRef.current.value = "";
-  };
-
   return (
-    <Modal title="上传游戏（全自动 + 生成代码）" subtitle="上传文件，然后复制代码去 GitHub 粘贴即可" onClose={onClose} width="max-w-xl">
+    <Modal title="批量上传游戏" onClose={onClose} width="max-w-3xl">
       <div className="space-y-5">
         <div>
-          <label className="mb-1.5 block text-sm font-medium">1. 选择本地 HTML 文件</label>
+          <label className="mb-1.5 block text-sm font-medium">1. 选择本地 HTML 文件（可多选）</label>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-7 text-center transition hover:border-indigo-400 hover:bg-indigo-50/60 dark:border-slate-600 dark:bg-slate-900/60 dark:hover:border-indigo-500 dark:hover:bg-indigo-500/10">
-            <span className="text-2xl">📄</span>
+            <span className="text-2xl">📁</span>
             <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-              {file ? file.name : "点击选择 .html / .htm 文件"}
+              点击选择多个 .html 文件
             </span>
-            <input ref={fileRef} type="file" accept=".html,.htm,text/html" onChange={handleFile} className="hidden" disabled={uploading} />
+            <input ref={fileRef} type="file" accept=".html,.htm,text/html" multiple onChange={handleFile} className="hidden" disabled={uploading} />
           </label>
+          
+          {files.length > 0 && (
+            <div className="mt-3 p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs max-h-32 overflow-y-auto">
+              <p className="font-semibold mb-1 text-slate-700 dark:text-slate-300">待上传列表 ({files.length} 个)：</p>
+              <ul className="list-disc pl-4 space-y-0.5 text-slate-500 dark:text-slate-400">
+                {files.map((f, i) => <li key={i}>{f.name}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
 
         {tip ? (
-          <div className={`rounded-xl p-3 text-sm ${uploaded ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+          <div className={`rounded-xl p-3 text-sm ${tip.includes('✅') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
             {tip}
           </div>
         ) : null}
 
-        {/* 上传成功后出现的代码生成区 */}
-        {uploaded && generatedCode && (
+        {/* 持久展示的代码生成区 */}
+        {generatedCodes && (
           <div className="space-y-2 fade-in">
-            <label className="block text-sm font-medium">2. 复制配置代码，贴到 GitHub 的 GAMES 数组里</label>
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-medium">2. 生成的配置代码（请贴到 GitHub 的 GAMES 数组里）</label>
+              <button onClick={() => setGeneratedCodes("")} className="text-xs text-rose-500 hover:underline">清空代码</button>
+            </div>
             <div className="relative">
-              <pre className="rounded-xl bg-slate-900 p-4 text-[12px] leading-relaxed text-emerald-300 overflow-x-auto dark:bg-slate-950">
-                {generatedCode}
+              <pre className="rounded-xl bg-slate-900 p-4 text-[12px] leading-relaxed text-emerald-300 max-h-60 overflow-y-auto dark:bg-slate-950">
+                {generatedCodes}
               </pre>
-              <button
-                onClick={copyCode}
-                className={`absolute right-2 top-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${copied ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-500'}`}
-              >
-                {copied ? "✓ 已复制" : "一键复制"}
+              <button onClick={copyCode} className={`absolute right-2 top-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${copied ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-500'}`}>
+                {copied ? "✓ 已复制" : "一键复制全部"}
               </button>
             </div>
-            <p className="text-xs text-slate-500 mt-1">提示：你可以先复制这段代码，然后去 GitHub 里修改里面的 title、desc 和 tag 标签。</p>
+            <p className="text-[11px] text-amber-500">提示：你可以放心关掉这个弹窗，生成的代码会一直保留在这里（直到刷新页面）。</p>
           </div>
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onClick={reset} disabled={uploading} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 disabled:opacity-50">重置</button>
-          {!uploaded && (
-            <button type="button" onClick={handleUpload} disabled={!file || uploading} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed">
-              {uploading ? "正在上传..." : "确认上传"}
-            </button>
-          )}
-          {uploaded && (
-            <button type="button" onClick={onClose} className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600">完成</button>
-          )}
+          <button type="button" onClick={onClose} disabled={uploading} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">关闭</button>
+          <button type="button" onClick={handleUpload} disabled={files.length === 0 || uploading} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50">
+            {uploading ? "正在批量上传..." : `确认上传 (${files.length})`}
+          </button>
         </div>
       </div>
     </Modal>
@@ -306,7 +307,6 @@ function GameModal({ game, onClose }) {
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-lg">{game.emoji || "🎮"}</span>
             <div className="min-w-0">
               <h3 className="truncate text-sm font-semibold sm:text-base">{game.title}</h3>
-              <p className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">{game.path}</p>
             </div>
           </div>
           <button onClick={onClose} className="shrink-0 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-600 sm:text-sm">关闭游戏</button>
@@ -320,7 +320,7 @@ function GameModal({ game, onClose }) {
 }
 
 /* ============================================================
- *  游戏卡片
+ *  游戏卡片 (移除了恶心的路径显示)
  * ============================================================ */
 function GameCard({ game, onOpen }) {
   return (
@@ -331,9 +331,8 @@ function GameCard({ game, onOpen }) {
       </div>
       <h3 className="text-base font-semibold leading-tight">{game.title}</h3>
       <p className="mt-1.5 line-clamp-2 flex-1 text-sm text-slate-500 dark:text-slate-400">{game.desc || "暂无简介"}</p>
-      <div className="mt-4 flex w-full items-center justify-between gap-2">
-        <span className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">{game.path}</span>
-        <span className="shrink-0 text-sm font-semibold text-indigo-600 transition group-hover:translate-x-0.5 dark:text-indigo-400">开始 →</span>
+      <div className="mt-4 flex w-full items-center justify-end gap-2">
+        <span className="shrink-0 text-sm font-semibold text-indigo-600 transition group-hover:translate-x-0.5 dark:text-indigo-400">开始游玩 →</span>
       </div>
     </button>
   );
@@ -348,6 +347,19 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [activeGame, setActiveGame] = useState(null);
+
+  /* 隐蔽的管理员入口：连续点击底部文字 5 次 */
+  const clickCount = useRef(0);
+  const clickTimer = useRef(null);
+  const handleSecretClick = () => {
+    clickCount.current += 1;
+    clearTimeout(clickTimer.current);
+    clickTimer.current = setTimeout(() => { clickCount.current = 0; }, 2000); // 2秒内没点够5次就重置
+    if (clickCount.current >= 5) {
+      setShowLogin(true);
+      clickCount.current = 0;
+    }
+  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -377,24 +389,24 @@ function App() {
         ⚠️ 提示：本站为静态托管游戏导航页，所有游戏均在页面内以沙盒 iframe 运行，请勿在游戏中填写真实隐私信息。
       </div>
 
+      {/* 顶栏：绝对居中布局 */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-lg shadow-lg shadow-indigo-500/30">🎮</div>
-            <div>
-              <h1 className="text-base font-bold leading-tight sm:text-lg">游戏导航</h1>
-              <p className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:block">Game Hub · 即点即玩</p>
-            </div>
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8 relative">
+          
+          {/* 左侧占位（保持标题绝对居中） */}
+          <div className="w-10"></div>
+
+          {/* 居中标题 */}
+          <div className="flex flex-col items-center justify-center cursor-default">
+            <h1 className="text-lg font-bold tracking-wide text-slate-800 dark:text-white">游戏汇总</h1>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isAdmin ? (
-              <>
-                <span className="hidden rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 sm:inline">管理员已登录</span>
-                <button onClick={() => { setIsAdmin(false); setShowUpload(false); }} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">退出</button>
-              </>
-            ) : (
-              <button onClick={() => setShowLogin(true)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">管理员登录</button>
+          {/* 右侧功能区 */}
+          <div className="flex w-10 items-center justify-end gap-2">
+            {isAdmin && (
+              <button onClick={() => setShowUpload(true)} className="absolute right-16 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-indigo-500 whitespace-nowrap">
+                + 上传
+              </button>
             )}
             <button onClick={() => setDark(!dark)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-base transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">{dark ? "☀️" : "🌙"}</button>
           </div>
@@ -402,23 +414,19 @@ function App() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">全部游戏</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">共 {GAMES.length} 款 · 点击卡片即可在本页内直接游玩</p>
-          </div>
-          {isAdmin ? (
-            <button onClick={() => setShowUpload(true)} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[0.99]">+ 上传游戏</button>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {GAMES.map((g) => (<GameCard key={g.path} game={g} onOpen={() => setActiveGame(g)} />))}
         </div>
       </main>
 
+      {/* 底部版权栏（隐藏了管理员入口） */}
       <footer className="mt-auto border-t border-slate-200 bg-white/70 py-6 text-center text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
-        <p>© {new Date().getFullYear()} 游戏导航 · 由 GitHub Pages 静态托管</p>
+        <p 
+          onClick={handleSecretClick} 
+          className="cursor-default select-none active:text-slate-600 transition-colors"
+        >
+          © {new Date().getFullYear()} 游戏导航 · 由 GitHub Pages 提供支持
+        </p>
       </footer>
 
       {activeGame && <GameModal game={activeGame} onClose={() => setActiveGame(null)} />}
