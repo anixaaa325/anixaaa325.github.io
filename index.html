@@ -338,19 +338,18 @@ function GameCard({ game, onOpen }) {
 function App() {
     const [games, setGames] = useState([]);
     const [notice, setNotice] = useState("加载公告中...");
-    const [showNotice, setShowNotice] = useState(false);
     const [search, setSearch] = useState(false);
     const [admin, setAdmin] = useState(false);
     const [active, setActive] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const load = () => {
-        // 1. 加载游戏列表（带超时兜底）
+        // 1. 加载游戏列表
         fetch(`./games.json?t=${Date.now()}`)
             .then(r => r.json())
             .then(d => setGames(d || []))
             .catch(() => setGames([]))
-            .finally(() => setLoading(false)); // 无论成功失败都结束加载
+            .finally(() => setLoading(false));
 
         // 2. 加载公告
         fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_config" }) })
@@ -373,23 +372,10 @@ function App() {
             {/* 顶部警告 */}
             <div className="bg-red-950 text-red-500 text-[11px] font-bold py-2 text-center uppercase tracking-widest">⚠️ 警告：非授权人员禁止访问</div>
             
-            {/* 滚动条与点击弹出的便利贴 */}
-            <div className="relative bg-stone-900 border-b border-stone-800 z-30">
-                <div 
-                    onClick={() => setShowNotice(!showNotice)} 
-                    className="py-2 overflow-hidden cursor-pointer flex items-center gap-2 px-4 hover:bg-stone-800 transition-colors"
-                >
-                    <span className="text-red-500 text-sm animate-pulse">🔔</span>
-                    <div className="animate-marquee text-xs font-bold text-stone-400 horror-text whitespace-nowrap">{notice}</div>
-                </div>
-                
-                {/* 静态便利贴面板 */}
-                {showNotice && (
-                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-[90%] max-w-md bg-stone-900 border border-stone-700 border-t-0 p-4 rounded-b-md shadow-2xl z-40">
-                        <div className="text-red-500 font-bold text-xs mb-2 pb-2 border-b border-stone-700/50">公告详情</div>
-                        <p className="text-sm text-stone-300 leading-relaxed whitespace-pre-wrap">{notice}</p>
-                    </div>
-                )}
+            {/* 纯单行滚动公告，彻底杜绝布局挤压 */}
+            <div className="bg-stone-900 border-b border-stone-800 py-2 overflow-hidden flex items-center gap-2 px-4 z-30">
+                <span className="text-red-500 text-sm animate-pulse">🔔</span>
+                <div className="animate-marquee text-xs font-bold text-stone-400 horror-text whitespace-nowrap">{notice}</div>
             </div>
 
             {/* 顶栏 */}
