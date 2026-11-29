@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>人机验证</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;overflow:hidden;background:#0f1013;
+  display:flex;align-items:center;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 55% at 50% 42%,#23252c 0%,#0b0c0f 72%);
+}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transform-origin:center center}
+.caption{font-size:11px;color:#33363d;letter-spacing:.2em;white-space:nowrap}
+
+/* ============ 手机机身 ============ */
+.phone{
+  position:relative;width:416px;height:870px;padding:13px;border-radius:54px;
+  background:linear-gradient(155deg,#36373e,#1b1c21 55%,#0e0f12);
+  box-shadow:
+    0 0 0 2px #07080a,
+    0 0 0 3px #3a3b42,
+    0 34px 80px -22px rgba(0,0,0,.96),
+    0 0 110px -40px rgba(90,120,180,.14);
+}
+.phone::after{
+  content:"";position:absolute;inset:0;border-radius:54px;pointer-events:none;
+  border:1px solid rgba(255,255,255,.07);
+}
+.side-btn{position:absolute;background:#2b2c32;border-radius:2px;box-shadow:inset 0 1px 1px rgba(255,255,255,.1)}
+.side-btn.power{right:-3px;top:208px;width:4px;height:80px}
+.side-btn.volup{left:-3px;top:172px;width:4px;height:46px}
+.side-btn.voldn{left:-3px;top:230px;width:4px;height:46px}
+
+.screen{
+  position:relative;width:390px;height:844px;border-radius:42px;
+  background:#07080b;overflow:hidden;
+}
+.island{
+  position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:112px;height:30px;border-radius:16px;background:#000;z-index:60;
+  box-shadow:inset 0 0 2px rgba(255,255,255,.06);
+}
+
+/* ============ 状态栏 ============ */
+.statusbar{
+  position:absolute;top:0;left:0;right:0;height:44px;z-index:55;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;color:#c6ccd6;font-size:13px;font-weight:600;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.02em;
+}
+.sb-right{display:flex;align-items:center;gap:6px}
+.sb-signal{display:flex;align-items:flex-end;gap:1.5px;height:10px}
+.sb-signal i{width:2.6px;border-radius:1px;background:#c6ccd6;transition:opacity .2s}
+.sb-signal i:nth-child(1){height:3.5px}
+.sb-signal i:nth-child(2){height:5.5px}
+.sb-signal i:nth-child(3){height:7.5px}
+.sb-signal i:nth-child(4){height:9.5px}
+.sb-signal.dim i{opacity:.18}
+.sb-nosig{display:none;font-size:10.5px;color:#c6ccd6;letter-spacing:.04em}
+.sb-nosig.show{display:inline}
+.sb-wifi{width:14px;height:10px;display:block}
+.sb-batt-pct{font-size:11px;color:#c6ccd6}
+.sb-batt{width:22px;height:11px;border:1.3px solid rgba(198,204,214,.5);border-radius:3px;position:relative;padding:1.2px}
+.sb-batt::after{content:"";position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:1.8px;height:4px;border-radius:0 1px 1px 0;background:rgba(198,204,214,.5)}
+.sb-batt i{display:block;height:100%;width:78%;border-radius:1px;background:#c6ccd6;transition:width .5s}
+.sb-batt.low{border-color:#e05a4a}
+.sb-batt.low::after{background:#e05a4a}
+.sb-batt.low i{background:#e05a4a}
+
+/* ============ 内容区 ============ */
+.content{position:absolute;top:44px;left:0;right:0;bottom:0;overflow:hidden}
+.view{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:20px 18px 40px;
+  opacity:0;visibility:hidden;transition:opacity .55s,visibility .55s;
+}
+.view.active{opacity:1;visibility:visible}
+
+.home-indicator{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);
+  z-index:70;pointer-events:none;
+}
+.session{
+  position:absolute;left:16px;bottom:20px;z-index:40;
+  font-size:9.5px;color:rgba(255,255,255,.2);letter-spacing:.08em;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;
+}
+
+/* ============ 音量键 ============ */
+.vol-btn{
+  position:absolute;top:52px;right:10px;z-index:66;width:30px;height:30px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05);color:#7b8394;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  transition:background .2s,color .2s;
+}
+.vol-btn:active{background:rgba(255,255,255,.12)}
+.vol-btn svg{width:14px;height:14px;display:block}
+
+/* ============ 验证码卡片 ============ */
+.card{
+  position:relative;width:322px;background:#111419;border-radius:16px;
+  border:1px solid #232833;padding:16px 16px 13px;
+  box-shadow:0 16px 48px -16px rgba(0,0,0,.9);
+  transition:opacity .4s,transform .09s,border-color .8s;
+}
+.card.fadeout{opacity:0}
+.card.late{border-color:#3a1d19}
+.cap-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cap-title{
+  font-size:13px;font-weight:650;color:#dfe4ec;line-height:1.55;letter-spacing:.02em;
+  flex:1;min-width:0;transition:color 1s,text-shadow 1s;
+}
+.cap-title.danger{color:#e0453a;text-shadow:0 0 10px rgba(224,69,58,.28)}
+.cap-title.danger.pulse{animation:redPulse 2.6s ease-in-out infinite}
+@keyframes redPulse{
+  0%,100%{text-shadow:0 0 8px rgba(224,69,58,.2)}
+  50%{text-shadow:0 0 16px rgba(224,69,58,.6)}
+}
+.cap-timer{
+  font-size:11px;color:#5a6272;font-family:ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;flex-shrink:0;padding-top:2px;
+  transition:color .3s;
+}
+.cap-timer.warn{color:#c0392b}
+.grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 10px;
+}
+.cell{
+  position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;
+  background:#0a0c10;cursor:pointer;border:2px solid transparent;
+  transition:border-color .15s,transform .1s;
+}
+.cell svg{display:block;width:100%;height:100%}
+.cell.sel{border-color:#3d8bff}
+.cell.sel::after{content:"";position:absolute;inset:0;background:rgba(61,139,255,.16);pointer-events:none}
+.cell.shake{animation:shake .36s}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-6px)}
+  36%{transform:translateX(6px)}
+  54%{transform:translateX(-4px)}
+  72%{transform:translateX(4px)}
+  88%{transform:translateX(-2px)}
+}
+.cap-hint{
+  height:15px;font-size:10.5px;color:#e0453a;text-align:center;
+  letter-spacing:.04em;transition:opacity .2s;opacity:0;
+  text-shadow:0 0 8px rgba(224,69,58,.3);
+}
+.cap-hint.on{opacity:1}
+.cap-submit{
+  width:100%;padding:12px;border:none;border-radius:10px;margin-top:4px;
+  background:#2b6de0;color:#fff;font:inherit;font-size:13.5px;font-weight:650;
+  letter-spacing:.08em;cursor:pointer;
+  transition:background .8s,color .8s,opacity .25s,box-shadow .8s;
+}
+.cap-submit:disabled{background:#1b1f27;color:#4a5261;cursor:default;box-shadow:none}
+.cap-submit:not(:disabled):active{filter:brightness(.85)}
+.cap-submit.danger{background:#8e2118;box-shadow:0 0 18px -6px rgba(224,69,58,.5)}
+.cap-submit.danger:disabled{background:#22110f;color:#4a2420}
+.cap-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:11px;padding-top:9px;border-top:1px solid #1a1f28;
+  transition:border-color .8s;
+}
+.card.late .cap-foot{border-top-color:#2a1714}
+.cap-link{
+  font-size:10px;color:#4d5567;letter-spacing:.04em;cursor:pointer;
+  transition:color .8s;
+}
+.cap-link:active{color:#7b8698}
+.cap-link.warm{color:#a86a33}
+.cap-link.danger{color:#c2402f}
+.cap-by{
+  font-size:9.5px;color:#3a4150;text-align:center;margin-top:7px;
+  letter-spacing:.08em;transition:color .8s;
+}
+.cap-by.danger{color:#7e2a22;text-shadow:0 0 8px rgba(224,69,58,.2)}
+.cap-overlay{
+  position:absolute;inset:0;border-radius:16px;background:rgba(9,11,15,.94);
+  display:flex;align-items:center;justify-content:center;z-index:5;
+  opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;
+  font-size:14px;font-weight:650;color:#4cd07a;letter-spacing:.18em;
+}
+.cap-overlay.on{opacity:1;visibility:visible}
+.cap-overlay.fail{color:#e0453a}
+.cap-overlay.late{color:#e0453a;text-shadow:0 0 12px rgba(224,69,58,.4)}
+
+/* 反转文案 */
+.rev-line{
+  font-size:14px;color:#cdd4e0;letter-spacing:.14em;text-align:center;
+  line-height:2.2;opacity:0;transform:translateY(4px);
+  transition:opacity 1.4s,transform 1.4s,color 1.4s;
+}
+.rev-line.in{opacity:1;transform:none}
+.rev-line.danger{color:#e0453a;text-shadow:0 0 14px rgba(224,69,58,.3)}
+
+/* ============ 作者签名结局 ============ */
+.view.after{background:#07080b}
+.signature{
+  font-size:26px;
+  font-weight:300;
+  color:#5c6472;
+  letter-spacing:.72em;
+  text-indent:.72em;
+  opacity:0;
+  transition:opacity 5s ease, letter-spacing 7s ease, text-indent 7s ease, color 5s ease;
+}
+.signature.in{
+  opacity:1;
+  letter-spacing:.48em;
+  text-indent:.48em;
+  color:#8d96a8;
+}
+
+/* ============ 遮罩层 ============ */
+.blackout{
+  position:absolute;inset:0;background:#000;z-index:80;
+  opacity:0;pointer-events:none;transition:opacity .5s;
+}
+.blackout.on{opacity:1}
+.scare{
+  position:absolute;inset:0;background:#000;z-index:90;
+  opacity:0;visibility:hidden;pointer-events:none;
+}
+.scare.on{opacity:1;visibility:visible}
+.scare.tear{animation:tear .09s steps(2) infinite}
+@keyframes tear{
+  0%{transform:translate(0,0) skewX(0)}
+  25%{transform:translate(-7px,3px) skewX(2.5deg)}
+  50%{transform:translate(6px,-4px) skewX(-2deg)}
+  75%{transform:translate(-4px,2px) skewX(1.2deg)}
+  100%{transform:translate(0,0) skewX(0)}
+}
+.scare svg{display:block;width:100%;height:100%}
+.flash-text{
+  position:absolute;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;
+  font-size:22px;color:rgba(224,55,45,.9);letter-spacing:.4em;text-indent:.4em;
+  text-shadow:0 0 18px rgba(224,55,45,.55);
+  opacity:0;pointer-events:none;transition:opacity .1s;
+}
+.flash-text.on{opacity:1}
+.screen.invert{filter:invert(1)}
+
+/* ============ Toast ============ */
+.toast{
+  position:absolute;left:50%;bottom:64px;transform:translate(-50%,10px);
+  z-index:95;max-width:300px;padding:10px 18px;border-radius:20px;
+  background:rgba(26,30,38,.96);color:#aab2c0;font-size:11.5px;
+  letter-spacing:.04em;text-align:center;line-height:1.5;
+  border:1px solid rgba(255,255,255,.07);
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="phone">
+    <div class="side-btn volup"></div>
+    <div class="side-btn voldn"></div>
+    <div class="side-btn power"></div>
+
+    <div class="screen" id="screen">
+      <div class="island"></div>
+
+      <div class="statusbar">
+        <span id="sbTime">03:14:02</span>
+        <div class="sb-right">
+          <span class="sb-nosig" id="sbNoSig">无服务</span>
+          <div class="sb-signal" id="sbSignal"><i></i><i></i><i></i><i></i></div>
+          <svg class="sb-wifi" viewBox="0 0 16 12" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 10.6 L5.4 7.7 A3.9 3.9 0 0 1 10.6 7.7 Z" fill="#c6ccd6"/>
+            <path d="M3.2 5.3 A7 7 0 0 1 12.8 5.3" fill="none" stroke="#c6ccd6" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M1.2 3 A10 10 0 0 1 14.8 3" fill="none" stroke="#c6ccd6" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <span class="sb-batt-pct" id="sbBattPct">78%</span>
+          <div class="sb-batt" id="sbBatt"><i id="sbBattFill"></i></div>
+        </div>
+      </div>
+
+      <button class="vol-btn" id="volBtn" aria-label="音量">
+        <svg id="volIcon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 9 L4 15 L8 15 L13 19 L13 5 L8 9 Z" fill="currentColor"/>
+          <path d="M16.5 8.5 A5 5 0 0 1 16.5 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M19 6 A8.5 8.5 0 0 1 19 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="content">
+
+        <div class="view active" id="viewCaptcha">
+          <div class="card" id="captchaCard">
+            <div class="cap-head">
+              <div class="cap-title" id="capTitle">请选择所有包含红绿灯的图片</div>
+              <div class="cap-timer" id="capTimer">45</div>
+            </div>
+            <div class="grid" id="capGrid"></div>
+            <div class="cap-hint" id="capHint">验证失败，请重试</div>
+            <button class="cap-submit" id="capSubmit" disabled>提交</button>
+            <div class="cap-foot">
+              <span class="cap-link" id="capRefresh">看不清？换一组</span>
+              <span class="cap-link" id="capSkip">跳过验证</span>
+            </div>
+            <div class="cap-by" id="capBy">由 云验 安全验证提供</div>
+            <div class="cap-overlay" id="capOverlay"></div>
+          </div>
+        </div>
+
+        <div class="view after" id="viewAfter">
+          <div class="signature" id="signature">人机验证</div>
+        </div>
+
+      </div>
+
+      <div class="session" id="sessionEl">本次会话时长 00:00</div>
+      <div class="home-indicator"></div>
+      <div class="blackout" id="blackout"></div>
+      <div class="flash-text" id="flashText"></div>
+      <div class="scare" id="scare">
+        <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <rect width="390" height="844" fill="#050508"/>
+          <path d="M195 128 L332 288 L332 566 L195 736 L58 566 L58 288 Z" fill="#e8e8ee"/>
+          <rect x="104" y="358" width="64" height="58" fill="#050508"/>
+          <rect x="222" y="358" width="64" height="58" fill="#050508"/>
+          <rect x="142" y="524" width="106" height="26" fill="#050508"/>
+          <path d="M0 0 L390 0 L390 90 L0 56 Z" fill="#050508" opacity=".85"/>
+          <path d="M0 844 L390 844 L390 760 L0 792 Z" fill="#050508" opacity=".9"/>
+        </svg>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+  <div class="caption">模拟界面 · 纯属虚构</div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var $ = function (id) { return document.getElementById(id); };
+
+/* =========================================================
+   自适应缩放
+   ========================================================= */
+var stageEl = $('stage');
+function fitStage() {
+  stageEl.style.transform = 'scale(1)';
+  var w = stageEl.offsetWidth;
+  var h = stageEl.offsetHeight;
+  var s = Math.min(
+    (window.innerWidth - 48) / w,
+    (window.innerHeight - 48) / h,
+    1
+  );
+  if (!isFinite(s) || s <= 0) s = 1;
+  stageEl.style.transform = 'scale(' + s.toFixed(4) + ')';
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', function () { setTimeout(fitStage, 120); });
+
+/* =========================================================
+   全局状态
+   ========================================================= */
+var G = {
+  started: true,
+  phase: 'captcha',
+  round: 0,
+  sel: {},
+  audioOn: true,
+  sessionStart: Date.now(),
+  busy: false
+};
+
+/* =========================================================
+   音频引擎
+   ========================================================= */
+var actx = null;
+var master = null;
+var humOsc = null, humGain = null, humLfo = null, humLfoGain = null;
+var noiseSrc = null, noiseGain = null;
+
+function initAudio() {
+  if (actx) {
+    if (actx.state === 'suspended') actx.resume();
+    return;
+  }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { actx = new AC(); } catch (e) { actx = null; return; }
+
+  master = actx.createGain();
+  master.gain.value = G.audioOn ? 0.5 : 0;
+  master.connect(actx.destination);
+
+  humGain = actx.createGain();
+  humGain.gain.value = 0.055;
+  humGain.connect(master);
+
+  humOsc = actx.createOscillator();
+  humOsc.type = 'sine';
+  humOsc.frequency.value = 46;
+  humOsc.connect(humGain);
+  humOsc.start();
+
+  humLfo = actx.createOscillator();
+  humLfo.type = 'sine';
+  humLfo.frequency.value = 0.055;
+  humLfoGain = actx.createGain();
+  humLfoGain.gain.value = 0.032;
+  humLfo.connect(humLfoGain);
+  humLfoGain.connect(humGain.gain);
+  humLfo.start();
+
+  var sr = actx.sampleRate;
+  var len = Math.floor(sr * 2);
+  var buf = actx.createBuffer(1, len, sr);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  noiseSrc = actx.createBufferSource();
+  noiseSrc.buffer = buf;
+  noiseSrc.loop = true;
+  noiseGain = actx.createGain();
+  noiseGain.gain.value = 0.006;
+  noiseSrc.connect(noiseGain);
+  noiseGain.connect(master);
+  noiseSrc.start();
+
+  rampNoise();
+}
+
+function setMasterVolume(on) {
+  if (!master) return;
+  var t = actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value, t);
+  master.gain.linearRampToValueAtTime(on ? 0.5 : 0.0001, t + 0.08);
+}
+
+function tone(freq, dur, vol, type, delay, sweepTo) {
+  if (!actx || !G.audioOn) return;
+  var t = actx.currentTime + (delay || 0);
+  var o = actx.createOscillator();
+  var g = actx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (sweepTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, sweepTo), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(master);
+  o.start(t);
+  o.stop(t + dur + 0.06);
+}
+
+function noiseBurst(dur, vol, distAmt) {
+  if (!actx || !G.audioOn) return;
+  var sr = actx.sampleRate;
+  var n = Math.max(1, Math.floor(sr * dur));
+  var buf = actx.createBuffer(1, n, sr);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < n; i++) {
+    var env = Math.pow(1 - i / n, 2.2);
+    d[i] = (Math.random() * 2 - 1) * env;
+  }
+  var src = actx.createBufferSource();
+  src.buffer = buf;
+  var g = actx.createGain();
+  g.gain.value = vol;
+  var node = src;
+  if (distAmt) {
+    var ws = actx.createWaveShaper();
+    var curve = new Float32Array(1024);
+    for (var k = 0; k < 1024; k++) {
+      var x = k / 512 - 1;
+      curve[k] = Math.tanh(x * distAmt);
+    }
+    ws.curve = curve;
+    src.connect(ws);
+    node = ws;
+  }
+  node.connect(g);
+  g.connect(master);
+  src.start();
+}
+
+function sfxClick() { tone(1350, 0.028, 0.045, 'square'); noiseBurst(0.014, 0.03); }
+function sfxSuccess() { tone(660, 0.09, 0.055, 'sine'); tone(990, 0.15, 0.048, 'sine', 0.09); }
+function sfxFail() { tone(140, 0.32, 0.11, 'sine', 0, 62); noiseBurst(0.12, 0.035); }
+function sfxNotify() { tone(880, 0.06, 0.042, 'sine'); tone(1180, 0.1, 0.032, 'sine', 0.07); }
+function sfxRelay() { noiseBurst(0.018, 0.07); tone(240, 0.02, 0.04, 'square', 0.02); }
+function sfxTick() { tone(1680, 0.018, 0.028, 'square'); }
+function sfxImpact() {
+  if (!actx || !G.audioOn) return;
+  noiseBurst(0.55, 0.30, 5);
+  tone(340, 0.42, 0.16, 'sawtooth', 0, 42);
+}
+
+/* =========================================================
+   时钟 / 电量 / 信号 / 会话
+   ========================================================= */
+var clockSec = 3 * 3600 + 14 * 60 + 2;
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function renderClock() {
+  var s = ((clockSec % 86400) + 86400) % 86400;
+  $('sbTime').textContent = pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor((s % 3600) / 60)) + ':' + pad2(s % 60);
+}
+setInterval(function () {
+  clockSec++;
+  if (Math.random() < 0.045) {
+    var jumps = [-7, -43, 61, -180, 900, 3600];
+    clockSec += jumps[Math.floor(Math.random() * jumps.length)];
+  }
+  renderClock();
+}, 1000);
+
+var battPct = 78;
+function renderBatt() {
+  $('sbBattPct').textContent = battPct + '%';
+  $('sbBattFill').style.width = Math.max(3, battPct) + '%';
+  $('sbBatt').classList.toggle('low', battPct < 20);
+}
+setInterval(function () {
+  if (Math.random() < 0.035) {
+    var old = battPct;
+    battPct = Math.floor(Math.random() * 9) + 3;
+    renderBatt();
+    setTimeout(function () { battPct = old; renderBatt(); }, 1500);
+  }
+}, 2600);
+
+setInterval(function () {
+  if (Math.random() < 0.04) {
+    $('sbSignal').classList.add('dim');
+    $('sbNoSig').classList.add('show');
+    setTimeout(function () {
+      $('sbSignal').classList.remove('dim');
+      $('sbNoSig').classList.remove('show');
+    }, 1300);
+  }
+}, 4200);
+
+function fmtDur(ms) {
+  var t = Math.floor(ms / 1000);
+  return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60);
+}
+setInterval(function () {
+  $('sessionEl').textContent = '本次会话时长 ' + fmtDur(Date.now() - G.sessionStart);
+}, 1000);
+
+/* =========================================================
+   基础场景
+   ========================================================= */
+var COL = { bg: '#0b0d12', bg2: '#10131a', mid: '#1a1f29', lt: '#232a36', hl: '#39404e' };
+
+function svgBox(inner) {
+  return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+}
+
+function scStreet(withLight) {
+  var s = '<rect width="100" height="100" fill="' + COL.bg2 + '"/>';
+  s += '<rect x="-3" y="16" width="32" height="60" fill="' + COL.mid + '"/>';
+  s += '<rect x="74" y="24" width="30" height="52" fill="' + COL.mid + '"/>';
+  s += '<rect x="31" y="38" width="22" height="38" fill="#151920"/>';
+  var i, j;
+  for (i = 0; i < 3; i++) for (j = 0; j < 4; j++) {
+    var lit = (i * 4 + j) % 5 === 0;
+    s += '<rect x="' + (3 + i * 9) + '" y="' + (22 + j * 12) + '" width="4.5" height="6" fill="' + (lit ? COL.hl : '#0d1015') + '"/>';
+  }
+  for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) {
+    s += '<rect x="' + (78 + i * 8) + '" y="' + (30 + j * 13) + '" width="4" height="6" fill="#0d1015"/>';
+  }
+  s += '<rect x="0" y="76" width="100" height="24" fill="#080a0e"/>';
+  s += '<line x1="0" y1="90" x2="100" y2="90" stroke="#1b212c" stroke-width="1.6" stroke-dasharray="8 7"/>';
+  if (withLight) {
+    s += '<rect x="66" y="38" width="2.6" height="38" fill="' + COL.hl + '"/>';
+    s += '<rect x="54" y="38" width="14" height="2.6" fill="' + COL.hl + '"/>';
+    s += '<rect x="51" y="20" width="9" height="18" rx="2.5" fill="#05070a" stroke="' + COL.hl + '" stroke-width=".8"/>';
+    s += '<circle cx="55.5" cy="25" r="2.1" fill="#c0392b"/>';
+    s += '<circle cx="55.5" cy="30" r="2.1" fill="#242a35"/>';
+    s += '<circle cx="55.5" cy="35" r="2.1" fill="#242a35"/>';
+  }
+  return s;
+}
+
+function scCorridor() {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<polygon points="0,100 100,100 68,70 32,70" fill="' + COL.mid + '"/>';
+  s += '<polygon points="0,0 32,30 68,30 100,0" fill="#080a0e"/>';
+  s += '<polygon points="0,0 32,30 32,70 0,100" fill="#141920"/>';
+  s += '<polygon points="100,0 68,30 68,70 100,100" fill="#101519"/>';
+  s += '<rect x="32" y="30" width="36" height="40" fill="#0a0d12"/>';
+  s += '<rect x="43" y="42" width="14" height="28" fill="#161c25"/>';
+  s += '<rect x="47" y="20" width="6" height="5" fill="' + COL.hl + '" opacity=".4"/>';
+  return s;
+}
+
+function scDoor(open) {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<rect x="18" y="8" width="64" height="92" fill="#141920"/>';
+  s += '<rect x="24" y="14" width="52" height="86" fill="#0a0d12"/>';
+  if (open) {
+    s += '<rect x="24" y="14" width="11" height="86" fill="#2a3140" opacity=".5"/>';
+    s += '<rect x="35" y="14" width="41" height="86" fill="#07090c"/>';
+  } else {
+    s += '<rect x="24" y="14" width="52" height="86" fill="' + COL.mid + '"/>';
+    s += '<rect x="30" y="22" width="40" height="34" fill="#171c25"/>';
+    s += '<circle cx="68" cy="58" r="1.8" fill="' + COL.hl + '"/>';
+  }
+  s += '<rect x="0" y="95" width="100" height="5" fill="#07090c"/>';
+  return s;
+}
+
+function scPersonAtDoor() {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<rect x="14" y="6" width="72" height="94" fill="#141920"/>';
+  s += '<rect x="20" y="12" width="60" height="88" fill="#0a0d12"/>';
+  s += '<ellipse cx="50" cy="42" rx="7.5" ry="9" fill="#2b3242"/>';
+  s += '<path d="M41 54 Q50 48 59 54 L61 92 Q50 97 39 92 Z" fill="#2b3242"/>';
+  s += '<rect x="0" y="95" width="100" height="5" fill="#07090c"/>';
+  return s;
+}
+
+function scPersonBlur() {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<rect x="14" y="6" width="72" height="94" fill="#12161d"/>';
+  s += '<rect x="20" y="12" width="60" height="88" fill="#0b0e13"/>';
+  s += '<ellipse cx="50" cy="44" rx="8" ry="9.5" fill="#232a36" opacity=".85"/>';
+  s += '<path d="M40 57 Q50 50 60 57 L62 94 Q50 99 38 94 Z" fill="#232a36" opacity=".85"/>';
+  return s;
+}
+
+function scPersonNear() {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<rect x="10" y="4" width="80" height="96" fill="#12161d"/>';
+  s += '<rect x="16" y="10" width="68" height="90" fill="#0b0e13"/>';
+  s += '<ellipse cx="52" cy="34" rx="11" ry="13" fill="#2b3242"/>';
+  s += '<path d="M38 50 Q52 42 66 50 L70 100 Q52 107 34 100 Z" fill="#2b3242"/>';
+  return s;
+}
+
+function scStairs() {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<path d="M0 100 L0 86 L18 86 L18 74 L36 74 L36 62 L54 62 L54 50 L72 50 L72 38 L100 38 L100 100 Z" fill="' + COL.mid + '"/>';
+  s += '<path d="M0 86 L18 86 L18 74 L36 74 L36 62 L54 62 L54 50 L72 50 L72 38 L100 38" stroke="' + COL.hl + '" stroke-width="1" fill="none" opacity=".45"/>';
+  s += '<line x1="4" y1="72" x2="80" y2="20" stroke="' + COL.hl + '" stroke-width="1.4" opacity=".5"/>';
+  return s;
+}
+
+function scWindow() {
+  var s = '<rect width="100" height="100" fill="#080a0e"/>';
+  s += '<rect x="6" y="8" width="88" height="84" rx="7" fill="#10151d"/>';
+  s += '<rect x="12" y="54" width="76" height="28" fill="#1b2230"/>';
+  s += '<rect x="16" y="32" width="9" height="22" fill="#151a23"/>';
+  s += '<rect x="38" y="24" width="9" height="30" fill="#151a23"/>';
+  s += '<rect x="60" y="36" width="9" height="18" fill="#151a23"/>';
+  s += '<rect x="76" y="28" width="9" height="26" fill="#151a23"/>';
+  s += '<rect x="12" y="60" width="22" height="1.8" fill="' + COL.hl + '" opacity=".42"/>';
+  s += '<rect x="46" y="68" width="26" height="1.8" fill="' + COL.hl + '" opacity=".32"/>';
+  s += '<path d="M14 82 L38 12 L48 12 L24 82 Z" fill="#ffffff" opacity=".025"/>';
+  s += '<rect x="6" y="8" width="88" height="84" rx="7" fill="none" stroke="' + COL.hl + '" stroke-width="2.2"/>';
+  return s;
+}
+
+function scRoom() {
+  var s = '<rect width="100" height="100" fill="' + COL.bg + '"/>';
+  s += '<rect x="0" y="68" width="100" height="32" fill="#11161e"/>';
+  s += '<rect x="6" y="44" width="40" height="26" rx="3" fill="' + COL.mid + '"/>';
+  s += '<rect x="6" y="38" width="40" height="8" rx="3" fill="' + COL.lt + '"/>';
+  s += '<rect x="70" y="20" width="22" height="50" fill="#12171f"/>';
+  s += '<rect x="74" y="26" width="14" height="16" fill="#0a0d12"/>';
+  s += '<circle cx="56" cy="14" r="7" fill="#232a36" opacity=".55"/>';
+  s += '<circle cx="56" cy="14" r="3" fill="' + COL.hl + '" opacity=".3"/>';
+  return s;
+}
+
+function scCCTV() {
+  var s = '<rect width="100" height="100" fill="#080a0e"/>';
+  s += '<polygon points="0,100 100,100 66,58 34,58" fill="#11161e"/>';
+  s += '<rect x="34" y="24" width="32" height="34" fill="#151b24"/>';
+  s += '<rect x="44" y="32" width="12" height="26" fill="#0a0d12"/>';
+  s += '<polygon points="0,0 34,24 34,58 0,100" fill="#0d1117"/>';
+  s += '<polygon points="100,0 66,24 66,58 100,100" fill="#0b0e13"/>';
+  s += '<polygon points="0,0 100,0 66,24 34,24" fill="#07090c"/>';
+  var y;
+  for (y = 1; y < 100; y += 4) {
+    s += '<rect x="0" y="' + y + '" width="100" height="0.9" fill="#ffffff" opacity=".022"/>';
+  }
+  var k = '#4a5566';
+  s += '<path d="M9 9 L9 20 M9 9 L20 9" stroke="' + k + '" stroke-width="1.3" fill="none"/>';
+  s += '<path d="M91 9 L91 20 M91 9 L80 9" stroke="' + k + '" stroke-width="1.3" fill="none"/>';
+  s += '<path d="M9 91 L9 80 M9 91 L20 91" stroke="' + k + '" stroke-width="1.3" fill="none"/>';
+  s += '<path d="M91 91 L91 80 M91 91 L80 91" stroke="' + k + '" stroke-width="1.3" fill="none"/>';
+  return s;
+}
+
+function scEyes() {
+  var s = '<rect width="100" height="100" fill="#080a0e"/>';
+  s += '<polygon points="0,100 100,100 66,56 34,56" fill="#0f131a"/>';
+  s += '<rect x="34" y="18" width="32" height="38" fill="#0b0e13"/>';
+  s += '<rect x="34" y="18" width="32" height="38" fill="none" stroke="#161b23" stroke-width="1"/>';
+  s += '<ellipse cx="45" cy="36" rx="1.8" ry="1.2" fill="#b9c4d4"/>';
+  s += '<ellipse cx="55" cy="36" rx="1.8" ry="1.2" fill="#b9c4d4"/>';
+  s += '<circle cx="45.4" cy="36.1" r="0.55" fill="#080a0e"/>';
+  s += '<circle cx="55.4" cy="36.1" r="0.55" fill="#080a0e"/>';
+  return s;
+}
+
+var SCENES = {
+  streetLight: function () { return scStreet(true); },
+  street: function () { return scStreet(false); },
+  corridor: scCorridor,
+  doorClosed: function () { return scDoor(false); },
+  doorOpen: function () { return scDoor(true); },
+  doorPerson: scPersonAtDoor,
+  personBlur: scPersonBlur,
+  personNear: scPersonNear,
+  stairs: scStairs,
+  window: scWindow,
+  room: scRoom,
+  cctv: scCCTV,
+  eyes: scEyes
+};
+
+/* =========================================================
+   写实暗部人形
+   ========================================================= */
+function watcher(cx, cy, s, op, opts) {
+  opts = opts || {};
+  var flip = opts.flip ? -1 : 1;
+  var eye = opts.eye;
+  var red = opts.red;
+  var hand = opts.hand;
+
+  var g = '<g transform="translate(' + cx + ',' + cy + ') scale(' + (s * flip).toFixed(3) + ',' + s.toFixed(3) + ')" opacity="' + op.toFixed(3) + '">';
+
+  g += '<path d="M-17 46 Q-15 26 -9 15 Q-4 9 3 10 Q11 13 15 24 Q17 34 17 46 Z" fill="#04060a"/>';
+  g += '<path d="M-3 16 L-3 9 L4 9 L4 16 Z" fill="#030507"/>';
+  g += '<path d="M-9 10 Q-10 4 -8 -2 Q-5 -8 0 -9 Q5 -9 8 -6 Q11 -3 11 1 Q11 3 10 4 L12 6 Q13 7 12 8 L10 8 L10 12 Q8 15 4 15 L-6 15 Z" fill="#05070a"/>';
+
+  g += '<path d="M-7 -3 Q-3 -8 2 -8 Q6 -8 9 -5" fill="none" stroke="#151b23" stroke-width="0.75" opacity="0.6" stroke-linecap="round"/>';
+  g += '<path d="M-5 -6 Q-2 -9 1 -8.5" fill="none" stroke="#1a212b" stroke-width="0.45" opacity="0.45" stroke-linecap="round"/>';
+  g += '<path d="M9 3 Q10 6 8 9" fill="none" stroke="#11161d" stroke-width="0.55" opacity="0.65" stroke-linecap="round"/>';
+  g += '<path d="M2 13 Q5 14 8 12" fill="none" stroke="#0f141a" stroke-width="0.5" opacity="0.5" stroke-linecap="round"/>';
+
+  if (eye) {
+    var eo = Math.min(1, op * 1.18);
+    g += '<ellipse cx="6.5" cy="2.5" rx="2.1" ry="1.15" fill="#b9c4d4" opacity="' + eo.toFixed(3) + '"/>';
+    g += '<circle cx="6.9" cy="2.5" r="0.85" fill="#2a1e16"/>';
+    g += '<circle cx="6.9" cy="2.5" r="0.42" fill="#050508"/>';
+    g += '<circle cx="6.55" cy="2.2" r="0.27" fill="#ffffff" opacity="0.92"/>';
+    if (red) {
+      g += '<circle cx="6.9" cy="2.5" r="0.34" fill="#8a1f18" opacity="0.85"/>';
+    }
+  }
+
+  if (hand) {
+    g += '<path d="M-12 21 Q-16 21 -16 25 L-16 28 Q-14 30 -12 28 L-11 25 Z" fill="#06080c"/>';
+    g += '<path d="M-14.6 23 L-14.6 27 M-13.2 22.6 L-13.2 27 M-11.8 22.6 L-11.8 27" stroke="#0e131a" stroke-width="0.38" stroke-linecap="round"/>';
+  }
+
+  g += '</g>';
+  return g;
+}
+
+/* =========================================================
+   偷窥图层
+   ========================================================= */
+function peekLayer(type, stage) {
+  if (stage < 1) return '';
+  var s = '';
+  var op = stage === 1 ? 0.34 : stage === 2 ? 0.62 : 0.86;
+
+  switch (type) {
+
+    case 'street':
+    case 'streetLight':
+      s += watcher(42, 50, 0.66, op * 0.88, { eye: stage >= 2 });
+      if (stage >= 2) {
+        s += watcher(90, 58, 0.72, op * 0.85, { flip: true, eye: stage >= 3, red: stage >= 3, hand: true });
+      }
+      if (stage >= 3) {
+        s += watcher(14, 52, 0.56, 0.8, { eye: true, red: true });
+        s += watcher(58, 56, 0.5, 0.7, { eye: true });
+      }
+      break;
+
+    case 'corridor':
+      s += watcher(50, 40, 0.8, op * 0.9, { eye: stage >= 2, red: stage >= 3 });
+      if (stage >= 2) {
+        s += watcher(11, 46, 0.66, op * 0.8, { eye: true });
+      }
+      if (stage >= 3) {
+        s += watcher(86, 47, 0.6, 0.78, { flip: true, eye: true, red: true });
+        s += watcher(30, 54, 0.5, 0.7, { eye: true, hand: true });
+      }
+      break;
+
+    case 'doorClosed':
+      s += '<ellipse cx="37" cy="93.4" rx="3.2" ry="1.1" fill="#000" opacity="' + op + '"/>';
+      s += '<ellipse cx="63" cy="93.4" rx="3.2" ry="1.1" fill="#000" opacity="' + op + '"/>';
+      if (stage >= 2) {
+        s += '<circle cx="68" cy="58" r="2.8" fill="#030507" opacity="' + op + '"/>';
+        s += '<circle cx="68" cy="58" r="1.7" fill="#161010" opacity="' + op + '"/>';
+        s += '<ellipse cx="68" cy="58" rx="1.05" ry="0.55" fill="#b9c4d4" opacity="' + (op * 0.75) + '"/>';
+      }
+      if (stage >= 3) {
+        s += '<circle cx="68.2" cy="58" r="0.4" fill="#8a1f18" opacity="0.9"/>';
+        s += '<circle cx="68" cy="58" r="0.22" fill="#050508"/>';
+        s += '<path d="M32 92 Q35 90 39 92 L39 94.5 L32 94.5 Z" fill="#030507" opacity="0.92"/>';
+        s += '<path d="M61 92 Q65 90 68 92 L68 94.5 L61 94.5 Z" fill="#030507" opacity="0.92"/>';
+      }
+      break;
+
+    case 'doorOpen':
+      s += watcher(56, 34, 0.92, op * 0.92, { eye: stage >= 2, red: stage >= 3 });
+      if (stage >= 2) {
+        s += watcher(40, 44, 0.7, op * 0.7, { flip: true, eye: true });
+      }
+      if (stage >= 3) {
+        s += watcher(66, 48, 0.55, 0.66, { flip: true, eye: true, red: true });
+      }
+      break;
+
+    case 'stairs':
+      s += watcher(80, 27, 0.85, op * 0.9, { flip: true, eye: stage >= 2, red: stage >= 3 });
+      if (stage >= 2) {
+        s += watcher(16, 82, 0.72, op * 0.8, { eye: false });
+      }
+      if (stage >= 3) {
+        s += watcher(46, 68, 0.6, 0.74, { flip: true, eye: true, red: true });
+        s += watcher(16, 80, 0.72, 0.82, { eye: true });
+      }
+      break;
+
+    case 'window':
+      s += watcher(80, 44, 0.9, op * 0.92, { flip: true, eye: stage >= 2, red: stage >= 3, hand: true });
+      if (stage >= 2) {
+        s += '<path d="M30 61 Q26 55 27 49 Q28 46 30 47 Q32 50 31 54 L32 46 Q33 43 35 44 Q37 46 36 50 L37 45 Q38 42 40 43 Q42 45 41 49 L42 46 Q43 43 45 44 Q47 46 46 50 Q45 58 43 63 Q39 67 33 66 Q29 64 30 61 Z" fill="#0d1219" opacity="' + (op * 0.72) + '" stroke="#1a222c" stroke-width="0.4"/>';
+      }
+      if (stage >= 3) {
+        s += watcher(20, 36, 0.66, 0.8, { eye: true, red: true });
+      }
+      break;
+
+    case 'room':
+      s += watcher(85, 36, 0.82, op * 0.9, { flip: true, eye: stage >= 2, red: stage >= 3 });
+      if (stage >= 2) {
+        s += '<ellipse cx="21" cy="73" rx="1.5" ry="0.75" fill="#b9c4d4" opacity="' + (op * 0.85) + '"/>';
+        s += '<circle cx="21.3" cy="73" r="0.32" fill="#050508"/>';
+        s += '<path d="M70.5 42 L69.6 42 L69.6 47.5 Q70.2 48.5 70.9 47.5 Z" fill="#030507" opacity="' + op + '"/>';
+      }
+      if (stage >= 3) {
+        s += '<circle cx="21.3" cy="73" r="0.26" fill="#8a1f18"/>';
+        s += '<path d="M80 30 Q84 27 88 31" fill="none" stroke="#171e28" stroke-width="0.6" opacity="0.7" stroke-linecap="round"/>';
+        s += '<ellipse cx="50" cy="9" rx="1.4" ry="0.8" fill="#b9c4d4" opacity="0.55"/>';
+        s += '<circle cx="50.3" cy="9" r="0.3" fill="#8a1f18"/>';
+      }
+      break;
+
+    case 'cctv':
+      s += watcher(19, 48, 0.82, op * 0.9, { eye: stage >= 2, red: stage >= 3 });
+      if (stage >= 2) {
+        s += watcher(84, 54, 0.72, op * 0.78, { flip: true, eye: true });
+      }
+      if (stage >= 3) {
+        s += '<text x="50" y="93.5" font-family="monospace" font-size="3.4" fill="#8a1f18" text-anchor="middle" letter-spacing="0.5" opacity="0.92">检测到移动</text>';
+        s += '<text x="9" y="16" font-family="monospace" font-size="2.6" fill="#7a1f18" opacity="0.8">23:61</text>';
+      }
+      break;
+
+    case 'personBlur':
+    case 'personNear':
+    case 'doorPerson':
+      if (stage >= 2) {
+        s += '<ellipse cx="50" cy="97" rx="17" ry="2.2" fill="#000" opacity="0.45"/>';
+      }
+      if (stage >= 3) {
+        var cx = (type === 'personNear') ? 52 : 50;
+        var cy0 = (type === 'personNear') ? 30 : 38;
+        s += '<ellipse cx="' + (cx - 3.6) + '" cy="' + cy0 + '" rx="1.3" ry="0.7" fill="#b9c4d4" opacity="0.72"/>';
+        s += '<ellipse cx="' + (cx + 2.6) + '" cy="' + cy0 + '" rx="1.3" ry="0.7" fill="#b9c4d4" opacity="0.72"/>';
+        s += '<circle cx="' + (cx - 3.5) + '" cy="' + cy0 + '" r="0.32" fill="#8a1f18"/>';
+        s += '<circle cx="' + (cx + 2.7) + '" cy="' + cy0 + '" r="0.32" fill="#8a1f18"/>';
+      }
+      break;
+
+    case 'eyes':
+      if (stage >= 2) {
+        s += '<ellipse cx="14" cy="76" rx="1.9" ry="1.05" fill="#b9c4d4" opacity="0.55"/>';
+        s += '<circle cx="14.3" cy="76" r="0.4" fill="#050508"/>';
+        s += '<ellipse cx="86" cy="76" rx="1.9" ry="1.05" fill="#b9c4d4" opacity="0.55"/>';
+        s += '<circle cx="86.3" cy="76" r="0.4" fill="#050508"/>';
+      }
+      if (stage >= 3) {
+        s += '<circle cx="14.3" cy="76" r="0.28" fill="#8a1f18"/>';
+        s += '<circle cx="86.3" cy="76" r="0.28" fill="#8a1f18"/>';
+        s += '<ellipse cx="50" cy="84" rx="2.1" ry="1.15" fill="#b9c4d4" opacity="0.7"/>';
+        s += '<circle cx="50.3" cy="84" r="0.45" fill="#050508"/>';
+        s += '<circle cx="50.3" cy="84" r="0.28" fill="#8a1f18"/>';
+        s += '<circle cx="50.1" cy="83.7" r="0.14" fill="#ffffff" opacity="0.85"/>';
+      }
+      break;
+  }
+
+  return s;
+}
+
+function renderScene(type, stage) {
+  return SCENES[type]() + peekLayer(type, stage);
+}
+
+/* =========================================================
+   七轮剧本
+   ========================================================= */
+var ROUNDS = [
+  { title: '请选择所有包含红绿灯的图片', need: 2,
+    cells: ['street','room','corridor','streetLight','window','stairs','cctv','doorClosed','streetLight'],
+    answer: [3,8], btn: '提交', refresh: '看不清？换一组', by: '由 云验 安全验证提供' },
+
+  { title: '请选择所有包含人物的图片', need: 1,
+    cells: ['street','corridor','personBlur','room','window','cctv','stairs','doorClosed','streetLight'],
+    answer: [2], shift: { 2: 'translate(2px,-2px)' }, btn: '提交', refresh: '看不清？换一组', by: '由 云验 安全验证提供' },
+
+  { title: '请选择你认识的人', need: 1,
+    cells: ['room','doorPerson','corridor','window','cctv','doorClosed','stairs','personBlur','street'],
+    answer: [1], btn: '确认', refresh: '看不清？换一张', by: '由 云验 安全验证提供' },
+
+  { title: '请选择正在看着你的那张', need: 1,
+    cells: ['corridor','room','cctv','eyes','window','stairs','doorClosed','street','doorOpen'],
+    answer: [3], btn: '我确认', refresh: '看不清？换一张', by: '由 云验 安全验证提供' },
+
+  { title: '请选择你刚才站过的位置', need: 1,
+    cells: ['room','corridor','doorOpen','window','stairs','cctv','doorClosed','eyes'],
+    answer: [1], btn: '我确认', refresh: '看不清？换一张脸', by: '由 你 提供' },
+
+  { title: '请确认你还是你', need: 1,
+    cells: ['personBlur','doorClosed','stairs','room','window','personNear','cctv','corridor','street'],
+    answer: [5], btn: '我承认', refresh: '看不清？换一张脸', by: '由 你 提供' },
+
+  { title: '请确认你是否已经离开', need: 1,
+    cells: ['doorOpen','corridor','room','stairs','window','cctv','personNear','eyes','doorClosed'],
+    answer: [0], btn: '我承认', refresh: '看不清？换一张脸', by: '由 你 提供' }
+];
+
+/* =========================================================
+   提示
+   ========================================================= */
+var toastTimer = null;
+function showToast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+}
+
+/* =========================================================
+   计时
+   ========================================================= */
+var roundTimer = null;
+var roundLeft = 45;
+
+function stopRoundTimer() { if (roundTimer) { clearInterval(roundTimer); roundTimer = null; } }
+
+function updateTimerUI() {
+  var el = $('capTimer');
+  el.textContent = roundLeft;
+  el.classList.toggle('warn', roundLeft <= 10);
+}
+
+function startRoundTimer() {
+  stopRoundTimer();
+  roundLeft = 45;
+  updateTimerUI();
+  roundTimer = setInterval(function () {
+    roundLeft--;
+    if (roundLeft <= 0) {
+      roundLeft = 45;
+      var c = $('captchaCard');
+      c.style.transform = 'translateX(2px)';
+      setTimeout(function () { c.style.transform = ''; }, 70);
+    }
+    if (roundLeft <= 10 && roundLeft > 0) sfxTick();
+    updateTimerUI();
+  }, 1000);
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function applyRedShift() {
+  var r = G.round;
+  var warm = r >= 2;
+  var red = r >= 3;
+  var deep = r >= 5;
+
+  var title = $('capTitle');
+  title.classList.toggle('danger', red);
+  title.classList.toggle('pulse', deep);
+
+  $('capSubmit').classList.toggle('danger', red);
+  $('capBy').classList.toggle('danger', red);
+
+  var rf = $('capRefresh');
+  rf.classList.toggle('warm', warm && !red);
+  rf.classList.toggle('danger', red);
+
+  var sk = $('capSkip');
+  sk.classList.toggle('warm', warm && !red);
+  sk.classList.toggle('danger', red);
+
+  $('captchaCard').classList.toggle('late', red);
+}
+
+function renderRound() {
+  var r = ROUNDS[G.round];
+  G.sel = {};
+
+  $('capTitle').textContent = r.title;
+  $('capRefresh').textContent = r.refresh;
+  $('capBy').textContent = r.by;
+  $('capSubmit').textContent = r.btn;
+  $('capSubmit').disabled = true;
+  $('capHint').classList.remove('on');
+  $('capOverlay').classList.remove('on', 'fail', 'late');
+
+  var sceneStage = G.round <= 1 ? 0 : G.round <= 3 ? 1 : G.round <= 5 ? 2 : 3;
+
+  var grid = $('capGrid');
+  grid.innerHTML = '';
+
+  r.cells.forEach(function (type, i) {
+    var cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.setAttribute('data-idx', i);
+    cell.innerHTML = svgBox(renderScene(type, sceneStage));
+    if (r.shift && r.shift[i]) cell.style.transform = r.shift[i];
+    cell.addEventListener('click', function () { onCellClick(i); });
+    grid.appendChild(cell);
+  });
+
+  applyRedShift();
+}
+
+function onCellClick(i) {
+  if (G.phase !== 'captcha' || G.busy) return;
+  initAudio();
+
+  var r = ROUNDS[G.round];
+  var cells = $('capGrid').children;
+  var cell = cells[i];
+  if (!cell) return;
+
+  if (G.sel[i]) {
+    delete G.sel[i];
+    cell.classList.remove('sel');
+  } else {
+    var count = Object.keys(G.sel).length;
+    if (count >= r.need) {
+      var first = Object.keys(G.sel)[0];
+      delete G.sel[first];
+      cells[parseInt(first, 10)].classList.remove('sel');
+    }
+    G.sel[i] = true;
+    cell.classList.add('sel');
+  }
+  sfxClick();
+
+  var n = Object.keys(G.sel).length;
+  $('capSubmit').disabled = (n !== r.need);
+  $('capHint').classList.remove('on');
+}
+
+/* =========================================================
+   提交
+   ========================================================= */
+function onSubmit() {
+  if (G.phase !== 'captcha' || G.busy) return;
+  initAudio();
+
+  var r = ROUNDS[G.round];
+  var picked = Object.keys(G.sel).map(function (k) { return parseInt(k, 10); });
+  if (picked.length !== r.need) return;
+
+  var isLast = (G.round === ROUNDS.length - 1);
+  var ok = isLast || picked.every(function (i) { return r.answer.indexOf(i) >= 0; });
+
+  if (!ok) {
+    sfxFail();
+    $('capHint').classList.add('on');
+    Array.prototype.forEach.call(document.querySelectorAll('.cell.sel'), function (c) { c.classList.add('shake'); });
+    G.busy = true;
+    setTimeout(function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.cell'), function (c) {
+        c.classList.remove('shake');
+        c.classList.remove('sel');
+      });
+      G.sel = {};
+      $('capSubmit').disabled = true;
+      G.busy = false;
+    }, 520);
+    return;
+  }
+
+  G.busy = true;
+  sfxSuccess();
+  stopRoundTimer();
+
+  var ov = $('capOverlay');
+  ov.textContent = '验证成功';
+  ov.classList.remove('fail');
+  ov.classList.toggle('late', G.round >= 4);
+  ov.classList.add('on');
+
+  setTimeout(function () {
+    ov.classList.remove('on');
+    if (G.round === 3) {
+      scareSequence(210, function () { G.busy = false; advanceRound(); });
+    } else if (isLast) {
+      G.busy = false;
+      finalSequence();
+    } else {
+      G.busy = false;
+      advanceRound();
+    }
+  }, 1300);
+}
+
+function advanceRound() {
+  var pause = 2000 + Math.random() * 2000;
+  var card = $('captchaCard');
+  card.classList.add('fadeout');
+
+  setTimeout(function () {
+    G.round++;
+    if (G.round >= ROUNDS.length) G.round = ROUNDS.length - 1;
+    renderRound();
+    card.classList.remove('fadeout');
+    startRoundTimer();
+    sfxRelay();
+  }, pause);
+}
+
+/* =========================================================
+   跳吓
+   ========================================================= */
+function scareSequence(dur, done) {
+  var black = $('blackout');
+  var scare = $('scare');
+
+  black.style.transition = 'opacity .12s';
+  black.classList.add('on');
+
+  setTimeout(function () {
+    scare.classList.add('on');
+    if (dur > 250) scare.classList.add('tear');
+    sfxImpact();
+    setTimeout(function () {
+      scare.classList.remove('on');
+      scare.classList.remove('tear');
+      black.classList.remove('on');
+      black.style.transition = 'opacity .5s';
+      if (done) setTimeout(done, 60);
+    }, dur);
+  }, 400);
+}
+
+/* =========================================================
+   结局：反转 → 黑屏 → 作者签名
+   ========================================================= */
+function finalSequence() {
+  G.phase = 'ending';
+  stopRoundTimer();
+  $('capOverlay').classList.remove('on');
+
+  setTimeout(function () {
+    var black = $('blackout');
+    black.style.transition = 'opacity .12s';
+    black.classList.add('on');
+
+    setTimeout(function () {
+      var scare = $('scare');
+      scare.classList.add('on', 'tear');
+      sfxImpact();
+      setTimeout(function () {
+        scare.classList.remove('on', 'tear');
+        black.classList.remove('on');
+        black.style.transition = 'opacity .5s';
+        setTimeout(reversalPart, 120);
+      }, 300);
+    }, 1000);
+  }, 3000);
+}
+
+function reversalPart() {
+  var card = $('captchaCard');
+  card.innerHTML = '';
+  card.style.padding = '40px 22px';
+  card.style.minHeight = '190px';
+  card.style.display = 'flex';
+  card.style.flexDirection = 'column';
+  card.style.alignItems = 'center';
+  card.style.justifyContent = 'center';
+
+  var l1 = document.createElement('div');
+  l1.className = 'rev-line danger';
+  l1.textContent = '欢迎回来。';
+  card.appendChild(l1);
+  requestAnimationFrame(function () { l1.classList.add('in'); });
+
+  setTimeout(function () {
+    var l2 = document.createElement('div');
+    l2.className = 'rev-line danger';
+    l2.textContent = '本次验证由系统代为完成。';
+    card.appendChild(l2);
+    requestAnimationFrame(function () { l2.classList.add('in'); });
+  }, 3000);
+
+  setTimeout(function () {
+    var black = $('blackout');
+    black.style.transition = 'opacity 1.2s';
+    black.classList.add('on');
+
+    if (noiseGain && actx) {
+      noiseGain.gain.cancelScheduledValues(actx.currentTime);
+      noiseGain.gain.setValueAtTime(noiseGain.gain.value, actx.currentTime);
+      noiseGain.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.4);
+    }
+    if (humGain && actx) {
+      humGain.gain.cancelScheduledValues(actx.currentTime);
+      humGain.gain.setValueAtTime(humGain.gain.value, actx.currentTime);
+      humGain.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 4);
+    }
+    setTimeout(function () {
+      if (humOsc) { try { humOsc.stop(); } catch (e) {} humOsc = null; }
+      if (humLfo) { try { humLfo.stop(); } catch (e) {} humLfo = null; }
+    }, 4200);
+
+    setTimeout(showSignature, 6000);
+  }, 5200);
+}
+
+function showSignature() {
+  G.phase = 'after';
+
+  /* 音频彻底静默 */
+  if (master && actx) {
+    master.gain.cancelScheduledValues(actx.currentTime);
+    master.gain.setValueAtTime(master.gain.value, actx.currentTime);
+    master.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 1.2);
+  }
+  if (noiseSrc) { try { noiseSrc.stop(); } catch (e) {} noiseSrc = null; }
+
+  var black = $('blackout');
+  black.style.transition = 'opacity 2s';
+  black.classList.remove('on');
+
+  $('viewCaptcha').classList.remove('active');
+  $('viewAfter').classList.add('active');
+
+  /* “人机验证”四字慢慢浮现 */
+  setTimeout(function () {
+    $('signature').classList.add('in');
+  }, 900);
+}
+
+/* =========================================================
+   随机干扰
+   ========================================================= */
+function scheduleGlitch() {
+  var delay = 40000 + Math.random() * 40000;
+  setTimeout(function () {
+    if (G.started && G.phase === 'captcha') doGlitch();
+    scheduleGlitch();
+  }, delay);
+}
+
+var flashTimer = null;
+function doGlitch() {
+  var type = Math.floor(Math.random() * 4);
+  var card = $('captchaCard');
+
+  if (type === 0) {
+    card.style.transform = 'translateX(6px)';
+    setTimeout(function () { card.style.transform = ''; }, 90);
+  } else if (type === 1) {
+    var words = ['你在看什么', '已记录', '继续', '不要停下', '还差一点'];
+    var ft = $('flashText');
+    ft.textContent = words[Math.floor(Math.random() * words.length)];
+    ft.classList.add('on');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { ft.classList.remove('on'); }, 110);
+  } else if (type === 2) {
+    $('screen').classList.add('invert');
+    setTimeout(function () { $('screen').classList.remove('invert'); }, 85);
+  } else {
+    clockSec += 3600 + Math.floor(Math.random() * 2400);
+    renderClock();
+  }
+}
+
+/* =========================================================
+   音量
+   ========================================================= */
+$('volBtn').addEventListener('click', function () {
+  G.audioOn = !G.audioOn;
+  initAudio();
+  setMasterVolume(G.audioOn);
+  $('volIcon').style.opacity = G.audioOn ? '1' : '.32';
+  if (G.audioOn) {
+    if (humGain && actx && G.phase !== 'after') {
+      humGain.gain.cancelScheduledValues(actx.currentTime);
+      humGain.gain.setValueAtTime(0.055, actx.currentTime);
+    }
+    if (noiseGain && actx && G.phase !== 'after') {
+      noiseGain.gain.cancelScheduledValues(actx.currentTime);
+      noiseGain.gain.setValueAtTime(0.006 + G.round * 0.0022, actx.currentTime);
+    }
+  }
+  showToast(G.audioOn ? '音效已开启' : '音效已关闭');
+});
+
+function rampNoise() {
+  if (noiseGain && actx) {
+    var target = 0.006 + G.round * 0.0024;
+    noiseGain.gain.cancelScheduledValues(actx.currentTime);
+    noiseGain.gain.setValueAtTime(noiseGain.gain.value, actx.currentTime);
+    noiseGain.gain.linearRampToValueAtTime(target, actx.currentTime + 1.4);
+  }
+}
+
+/* =========================================================
+   按钮
+   ========================================================= */
+$('capSubmit').addEventListener('click', onSubmit);
+
+$('capRefresh').addEventListener('click', function () {
+  if (G.phase !== 'captcha') return;
+  initAudio(); sfxNotify();
+  showToast('未找到更多图片');
+});
+
+$('capSkip').addEventListener('click', function () {
+  if (G.phase !== 'captcha') return;
+  initAudio(); sfxNotify();
+  showToast('跳过失败：本次验证不可跳过');
+});
+
+/* =========================================================
+   拦截返回（结局后放行）
+   ========================================================= */
+try { history.pushState({ v: 1 }, '', location.href); } catch (e) {}
+
+window.addEventListener('popstate', function () {
+  if (G.phase === 'after') return;
+  try { history.pushState({ v: 1 }, '', location.href); } catch (e) {}
+  showToast('当前页面不可返回');
+});
+
+window.addEventListener('keydown', function (e) {
+  if (G.phase === 'after') return;
+  if (e.key === 'Escape' || e.keyCode === 27) {
+    e.preventDefault();
+    showToast('当前页面不可返回');
+    return false;
+  }
+  if (e.key === 'BrowserBack') {
+    e.preventDefault();
+    showToast('当前页面不可返回');
+    return false;
+  }
+}, true);
+
+window.addEventListener('beforeunload', function (e) {
+  if (G.phase !== 'after') {
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  }
+});
+
+/* =========================================================
+   启动
+   ========================================================= */
+renderClock();
+renderBatt();
+fitStage();
+setTimeout(fitStage, 60);
+setTimeout(fitStage, 300);
+
+renderRound();
+startRoundTimer();
+scheduleGlitch();
+
+})();
+</script>
+</body>
+</html>
