@@ -5,34 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>幸福小区记录报告</title>
 
-<!-- 引入 Tailwind, React, Babel -->
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- 引入 React 和 Babel -->
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
 
 <style>
-    body { background-color: #0a0a0a; color: #d6d3d1; }
+    /* 全局重置，干掉所有默认边距 */
+    body { 
+        margin: 0; 
+        padding: 0; 
+        background-color: #0a0a0a; 
+        color: #d6d3d1; 
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
     .horror-text { font-family: 'Courier New', Courier, monospace; }
-    
-    /* 滚动公告动画 */
-    @keyframes marquee { 
-        0% { transform: translateX(100%); } 
-        100% { transform: translateX(-100%); } 
-    }
-    .animate-marquee { 
-        animation: marquee 25s linear infinite; 
-        display: inline-block; 
-        padding-left: 100%; 
-    }
 </style>
 </head>
-<body class="min-h-screen">
+<body>
   
-    <!-- 兜底文字 -->
-    <div id="root" class="flex flex-col items-center justify-center h-screen text-stone-500">
-        <p class="text-lg">正在建立安全连接...</p>
-        <p class="text-xs text-red-500 mt-2">若长时间黑屏，请用手机自带浏览器打开</p>
+    <div id="root">
+        <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: '#78716c'}}>
+            正在加载安全档案...
+        </div>
     </div>
 
 <script type="text/babel">
@@ -41,24 +37,26 @@ const ADMIN_PASSWORD = "325zjhsdsb";
 const WORKER_URL = "https://plain-mud-b55a.3511158918.workers.dev";
 
 // ==========================================
-// 弹窗基础组件
+// 弹窗基础组件 (纯内联样式，防变形)
 // ==========================================
-function Modal({ title, onClose, children, width }) {
+function Modal({ title, onClose, children, maxWidth }) {
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" onClick={onClose}>
-            <div className={"w-full overflow-hidden rounded-md border border-stone-800 bg-stone-950 shadow-2xl " + (width || "max-w-md")} onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between border-b border-stone-800 bg-black px-5 py-4">
-                    <h3 className="text-lg font-bold horror-text tracking-widest text-red-600">[ {title} ]</h3>
-                    <button onClick={onClose} className="text-stone-500 hover:text-red-500 text-xl">✕</button>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 100, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '16px' }} onClick={onClose}>
+            <div style={{ backgroundColor: '#1c1917', border: '1px solid #292524', borderRadius: '8px', width: '100%', maxWidth: maxWidth || '500px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0c0a09', padding: '16px', borderBottom: '1px solid #292524' }}>
+                    <h3 style={{ margin: 0, fontSize: '18px', color: '#dc2626', fontWeight: 'bold' }} className="horror-text">[ {title} ]</h3>
+                    <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#78716c', fontSize: '20px', cursor: 'pointer' }}>✕</button>
                 </div>
-                <div className="max-h-[85vh] overflow-y-auto px-5 py-4">{children}</div>
+                <div style={{ padding: '16px', overflowY: 'auto' }}>
+                    {children}
+                </div>
             </div>
         </div>
     );
 }
 
 // ==========================================
-// 搜索与入口弹窗
+// 搜索与管理员入口
 // ==========================================
 function SearchModal({ games, onClose, onOpenGame, onLoginAdmin }) {
     const [term, setTerm] = useState("");
@@ -66,31 +64,36 @@ function SearchModal({ games, onClose, onOpenGame, onLoginAdmin }) {
     const filtered = term && !isPassword ? games.filter(g => g.title.includes(term) || g.tag.includes(term)) : [];
 
     return (
-        <Modal title="检索档案" onClose={onClose} width="max-w-lg">
-            <div className="space-y-4">
-                <input type="text" value={term} onChange={e => setTerm(e.target.value)} placeholder="输入关键词搜索..." className="w-full rounded border border-stone-700 bg-black px-4 py-3 text-sm text-stone-200 outline-none" autoFocus />
-                
-                {isPassword && (
-                    <div onClick={() => { onLoginAdmin(); onClose(); }} className="p-4 bg-red-950/40 border border-red-900 rounded cursor-pointer hover:bg-red-900/60 flex justify-between text-red-500 font-bold">
-                        <span>🔑 密码正确，点击进入后台</span><span>→</span>
-                    </div>
-                )}
+        <Modal title="检索档案" onClose={onClose}>
+            <input 
+                type="text" 
+                value={term} 
+                onChange={e => setTerm(e.target.value)} 
+                placeholder="输入关键词搜索..." 
+                style={{ width: '100%', padding: '12px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', fontSize: '14px', outline: 'none', marginBottom: '16px' }} 
+                autoFocus 
+            />
+            
+            {isPassword && (
+                <div onClick={() => { onLoginAdmin(); onClose(); }} style={{ padding: '16px', backgroundColor: 'rgba(69,10,10,0.4)', border: '1px solid #7f1d1d', borderRadius: '4px', cursor: 'pointer', color: '#ef4444', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
+                    <span>🔑 密码正确，点击进入后台</span><span>→</span>
+                </div>
+            )}
 
-                {!isPassword && filtered.map((g, i) => (
-                    <div key={i} onClick={() => { onOpenGame(g); onClose(); }} className="p-3 border border-stone-800 bg-stone-900 hover:border-red-800 cursor-pointer rounded">
-                        <p className="font-bold text-stone-200">{g.title}</p>
-                        <p className="text-xs text-stone-500">{g.tag}</p>
-                    </div>
-                ))}
+            {!isPassword && filtered.map((g, i) => (
+                <div key={i} onClick={() => { onOpenGame(g); onClose(); }} style={{ padding: '12px', border: '1px solid #292524', backgroundColor: '#1c1917', marginBottom: '8px', cursor: 'pointer', borderRadius: '4px' }}>
+                    <p style={{ margin: 0, fontWeight: 'bold', color: '#e7e5e4', fontSize: '14px' }}>{g.title}</p>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#78716c' }}>{g.tag}</p>
+                </div>
+            ))}
 
-                {!isPassword && term && filtered.length === 0 && <p className="text-center text-stone-500 text-sm py-4">未找到记录</p>}
-            </div>
+            {!isPassword && term && filtered.length === 0 && <p style={{ textAlign: 'center', color: '#78716c', fontSize: '14px' }}>未找到记录</p>}
         </Modal>
     );
 }
 
 // ==========================================
-// 源码修改弹窗
+// 在线改源码
 // ==========================================
 function SourceEditorModal({ path, onClose }) {
     const [code, setCode] = useState("加载中...");
@@ -101,40 +104,27 @@ function SourceEditorModal({ path, onClose }) {
     useEffect(() => {
         fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_source", path }) })
             .then(r => r.json()).then(d => {
-                if (d.success) { 
-                    setCode(d.content); 
-                    setSha(d.sha); 
-                } else {
-                    setTip(d.error);
-                }
+                if (d.success) { setCode(d.content); setSha(d.sha); } else { setTip(d.error); }
             }).catch(() => setTip("网络失败"));
     }, [path]);
 
     const handleSave = async () => {
-        setSaving(true); 
-        setTip("");
+        setSaving(true); setTip("");
         try {
             const res = await fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "update_source", path, content: code, sha }) });
             const d = await res.json();
-            if (d.success) { 
-                setTip("✅ 修改成功！"); 
-                setTimeout(onClose, 1000); 
-            } else {
-                setTip("❌ " + d.error);
-            }
-        } catch { 
-            setTip("❌ 网络错误"); 
-        }
+            if (d.success) { setTip("✅ 修改成功！"); setTimeout(onClose, 1000); } else { setTip("❌ " + d.error); }
+        } catch { setTip("❌ 网络错误"); }
         setSaving(false);
     };
 
     return (
-        <Modal title="在线修改源码" onClose={onClose} width="max-w-4xl">
-            <div className="space-y-4">
-                <textarea value={code} onChange={e => setCode(e.target.value)} className="w-full h-96 bg-black text-green-500 font-mono text-xs p-4 rounded border border-stone-700 outline-none" />
-                {tip && <p className="text-red-500 text-sm">{tip}</p>}
-                <button onClick={handleSave} disabled={saving} className="w-full py-3 bg-red-900 text-white font-bold rounded">{saving ? "保存中..." : "保存覆盖原文件"}</button>
-            </div>
+        <Modal title="修改源码" onClose={onClose} maxWidth="800px">
+            <textarea value={code} onChange={e => setCode(e.target.value)} style={{ width: '100%', height: '400px', backgroundColor: '#000', color: '#22c55e', fontFamily: 'monospace', fontSize: '12px', padding: '12px', border: '1px solid #44403c', borderRadius: '4px', outline: 'none' }} />
+            {tip && <p style={{ color: '#ef4444', fontSize: '12px' }}>{tip}</p>}
+            <button onClick={handleSave} disabled={saving} style={{ width: '100%', padding: '12px', backgroundColor: '#7f1d1d', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 'bold', marginTop: '12px' }}>
+                {saving ? "保存中..." : "保存覆盖原文件"}
+            </button>
         </Modal>
     );
 }
@@ -144,8 +134,6 @@ function SourceEditorModal({ path, onClose }) {
 // ==========================================
 function AdminConsole({ onClose, games, fetchGames }) {
     const [tab, setTab] = useState("upload");
-    
-    // 上传相关
     const [file, setFile] = useState(null);
     const [title, setTitle] = useState("");
     const [desc, setDesc] = useState("");
@@ -155,7 +143,6 @@ function AdminConsole({ onClose, games, fetchGames }) {
     const [syncing, setSyncing] = useState(false);
     const [tip, setTip] = useState("");
     
-    // 修改相关
     const [editGame, setEditGame] = useState(null);
     const [editTitle, setEditTitle] = useState("");
     const [editDesc, setEditDesc] = useState("");
@@ -163,18 +150,12 @@ function AdminConsole({ onClose, games, fetchGames }) {
     const [editTip, setEditTip] = useState("");
     const [sourcePath, setSourcePath] = useState(null);
 
-    // 公告相关
     const [noticeText, setNoticeText] = useState("");
     const [configSha, setConfigSha] = useState(null);
 
     useEffect(() => {
         fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_config" }) })
-            .then(r => r.json()).then(d => { 
-                if (d.success) { 
-                    setNoticeText(d.content.notice); 
-                    setConfigSha(d.sha); 
-                } 
-            });
+            .then(r => r.json()).then(d => { if (d.success) { setNoticeText(d.content.notice); setConfigSha(d.sha); } });
     }, []);
 
     const processImg = (f) => new Promise(res => {
@@ -186,27 +167,15 @@ function AdminConsole({ onClose, games, fetchGames }) {
 
     const handleUpload = () => {
         if (!file || !title) return setTip("请选文件填名字");
-        setUploading(true); 
-        setTip("上传中...");
-        
+        setUploading(true); setTip("上传中...");
         const r = new FileReader();
         r.onload = async (e) => {
             const b64 = btoa(unescape(encodeURIComponent(e.target.result)));
             const { b64: imgB64, ext: imgExt } = await processImg(imgFile);
-            
             fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ filename: file.name, fileContent: b64, title, desc, tag, imageBase64: imgB64, imageExt: imgExt }) })
                 .then(res => res.json()).then(d => {
-                    if (d.success) { 
-                        setTip("✅ 成功"); 
-                        setTimeout(() => { fetchGames(); onClose(); }, 1000); 
-                    } else { 
-                        setTip("❌ " + d.error); 
-                        setUploading(false); 
-                    }
-                }).catch(() => { 
-                    setTip("❌ 网络错误"); 
-                    setUploading(false); 
-                });
+                    if (d.success) { setTip("✅ 成功"); setTimeout(() => { fetchGames(); onClose(); }, 1000); } else { setTip("❌ " + d.error); setUploading(false); }
+                }).catch(() => { setTip("❌ 网络错误"); setUploading(false); });
         };
         r.readAsText(file);
     };
@@ -216,74 +185,62 @@ function AdminConsole({ onClose, games, fetchGames }) {
         const { b64, ext } = await processImg(editImg);
         fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "edit", path: editGame.path, newTitle: editTitle, newDesc: editDesc, imageBase64: b64, imageExt: ext }) })
             .then(res => res.json()).then(d => {
-                if (d.success) { 
-                    setEditTip("✅ 成功"); 
-                    setTimeout(() => { setEditGame(null); fetchGames(); }, 1000); 
-                } else {
-                    setEditTip("❌ " + d.error);
-                }
+                if (d.success) { setEditTip("✅ 成功"); setTimeout(() => { setEditGame(null); fetchGames(); }, 1000); } else { setEditTip("❌ " + d.error); }
             }).catch(() => setEditTip("❌ 网络错误"));
     };
 
     const saveConfig = async () => {
         fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "update_config", notice: noticeText, sha: configSha }) })
             .then(res => res.json()).then(d => {
-                if (d.success) { 
-                    alert("✅ 公告已保存"); 
-                    window.dispatchEvent(new Event('noticeUpdated')); 
-                } else {
-                    alert("❌ " + d.error);
-                }
+                if (d.success) { alert("✅ 公告已保存"); window.dispatchEvent(new Event('noticeUpdated')); } else { alert("❌ " + d.error); }
             }).catch(() => alert("❌ 网络错误"));
     };
 
     return (
-        <div className="fixed inset-0 z-[70] flex flex-col bg-stone-950 p-4 overflow-y-auto">
-            <div className="max-w-4xl mx-auto w-full">
-                <div className="flex justify-between border-b border-stone-800 pb-4 mb-6">
-                    <h2 className="text-2xl font-bold text-red-600 horror-text">[ 管理员控制台 ]</h2>
-                    <button onClick={onClose} className="border border-stone-700 px-4 py-1.5 text-sm hover:bg-stone-800 rounded">退出</button>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#0a0a0a', zIndex: 90, overflowY: 'auto', padding: '16px' }}>
+            <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #292524', paddingBottom: '16px', marginBottom: '24px' }}>
+                    <h2 style={{ margin: 0, fontSize: '22px', color: '#dc2626', fontWeight: 'bold' }} className="horror-text">[ 管理员控制台 ]</h2>
+                    <button onClick={onClose} style={{ padding: '6px 12px', backgroundColor: 'transparent', border: '1px solid #44403c', color: '#a8a29e', borderRadius: '4px', cursor: 'pointer' }}>退出</button>
                 </div>
-                
-                <div className="flex gap-4 mb-6">
+
+                <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', borderBottom: '1px solid #292524', paddingBottom: '8px' }}>
                     {['upload', 'manage', 'config'].map(t => (
-                        <button key={t} onClick={() => setTab(t)} className={`pb-2 font-bold text-sm border-b-2 ${tab === t ? 'border-red-600 text-red-500' : 'border-transparent text-stone-500'}`}>
-                            {t === 'upload' ? '上传/同步' : t === 'manage' ? '管理游戏' : '修改公告'}
+                        <button key={t} onClick={() => setTab(t)} style={{ padding: '8px 0', fontWeight: 'bold', fontSize: '14px', border: 'none', backgroundColor: 'transparent', borderBottom: tab === t ? '2px solid #dc2626' : '2px solid transparent', color: tab === t ? '#ef4444' : '#78716c', cursor: 'pointer' }}>
+                            {t === 'upload' ? '上传新游戏' : t === 'manage' ? '管理已有游戏' : '修改公告'}
                         </button>
                     ))}
                 </div>
 
                 {tab === 'upload' && (
-                    <div className="space-y-4 max-w-xl">
-                        <div className="flex justify-between bg-stone-900 p-4 border border-stone-800 rounded">
-                            <div><p className="font-bold text-stone-200">同步旧文件</p></div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '500px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1c1917', padding: '16px', border: '1px solid #292524', borderRadius: '4px' }}>
+                            <span style={{ color: '#e7e5e4', fontWeight: 'bold' }}>同步旧文件</span>
                             <button onClick={() => {
                                 setSyncing(true);
                                 fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "sync" }) }).then(r => r.json()).then(d => {
-                                    if(d.success) alert(`✅ 找回 ${d.added} 个游戏`); 
-                                    fetchGames(); 
-                                    setSyncing(false);
+                                    if(d.success) alert(`✅ 找回 ${d.added} 个游戏`); fetchGames(); setSyncing(false);
                                 }).catch(() => setSyncing(false));
-                            }} disabled={syncing} className="bg-stone-800 px-4 py-2 text-xs font-bold rounded">{syncing ? "同步中..." : "一键同步"}</button>
+                            }} disabled={syncing} style={{ padding: '6px 12px', backgroundColor: '#292524', color: '#d6d3d1', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>{syncing ? "同步中..." : "一键同步"}</button>
                         </div>
-                        <input type="file" accept=".html" onChange={e => { const f = e.target.files[0]; if(f){ setFile(f); setTitle(f.name.replace('.html','')); } }} className="w-full text-sm file:bg-stone-800 file:text-stone-300 file:border-0 file:py-2 file:px-4 file:rounded" />
-                        <input type="file" accept="image/*" onChange={e => setImgFile(e.target.files[0])} className="w-full text-sm file:bg-stone-800 file:text-stone-300 file:border-0 file:py-2 file:px-4 file:rounded" />
-                        <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="游戏名" className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-                        <input type="text" value={tag} onChange={e => setTag(e.target.value)} placeholder="标签" className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-                        <input type="text" value={desc} onChange={e => setDesc(e.target.value)} placeholder="简介" className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-                        {tip && <p className="text-red-500 text-sm">{tip}</p>}
-                        <button onClick={handleUpload} disabled={uploading} className="w-full py-3 bg-red-900 hover:bg-red-800 text-white font-bold rounded">{uploading ? "上传中..." : "发布"}</button>
+                        <input type="file" accept=".html" onChange={e => { const f = e.target.files[0]; if(f){ setFile(f); setTitle(f.name.replace('.html','')); } }} style={{ color: '#a8a29e' }} />
+                        <input type="file" accept="image/*" onChange={e => setImgFile(e.target.files[0])} style={{ color: '#a8a29e' }} />
+                        <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="游戏名称" style={{ padding: '12px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', outline: 'none' }} />
+                        <input type="text" value={tag} onChange={e => setTag(e.target.value)} placeholder="游戏标签" style={{ padding: '12px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', outline: 'none' }} />
+                        <input type="text" value={desc} onChange={e => setDesc(e.target.value)} placeholder="游戏简介" style={{ padding: '12px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', outline: 'none' }} />
+                        {tip && <p style={{ color: '#ef4444', fontSize: '14px' }}>{tip}</p>}
+                        <button onClick={handleUpload} disabled={uploading} style={{ padding: '12px', backgroundColor: '#7f1d1d', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>{uploading ? "上传中..." : "发布游戏"}</button>
                     </div>
                 )}
 
                 {tab === 'manage' && (
-                    <div className="space-y-4 max-w-2xl">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '600px' }}>
                         {games.map((g, i) => (
-                            <div key={i} className="flex justify-between bg-stone-900 p-4 border border-stone-800 rounded items-center">
-                                <div><p className="font-bold text-stone-200">{g.title}</p></div>
-                                <div className="flex gap-2">
-                                    <button onClick={() => setSourcePath(g.path)} className="text-xs border border-red-900 text-red-500 px-3 py-1.5 rounded">改源码</button>
-                                    <button onClick={() => { setEditGame(g); setEditTitle(g.title); setEditDesc(g.desc); setEditImg(null); setEditTip(""); }} className="text-xs border border-stone-700 text-stone-400 px-3 py-1.5 rounded">改信息</button>
+                            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1c1917', padding: '16px', border: '1px solid #292524', borderRadius: '4px' }}>
+                                <span style={{ color: '#e7e5e4', fontWeight: 'bold' }}>{g.title}</span>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    <button onClick={() => setSourcePath(g.path)} style={{ padding: '6px 12px', backgroundColor: 'transparent', border: '1px solid #7f1d1d', color: '#ef4444', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}>改源码</button>
+                                    <button onClick={() => { setEditGame(g); setEditTitle(g.title); setEditDesc(g.desc); setEditImg(null); setEditTip(""); }} style={{ padding: '6px 12px', backgroundColor: 'transparent', border: '1px solid #44403c', color: '#a8a29e', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}>改信息</button>
                                 </div>
                             </div>
                         ))}
@@ -291,21 +248,21 @@ function AdminConsole({ onClose, games, fetchGames }) {
                 )}
 
                 {tab === 'config' && (
-                    <div className="space-y-4 max-w-xl bg-stone-900 p-5 rounded border border-stone-800">
-                        <textarea value={noticeText} onChange={e => setNoticeText(e.target.value)} className="w-full h-32 bg-black border border-stone-700 p-3 text-sm rounded text-white" />
-                        <button onClick={saveConfig} className="w-full py-2 bg-red-900 text-white font-bold rounded">保存公告</button>
+                    <div style={{ backgroundColor: '#1c1917', padding: '20px', border: '1px solid #292524', borderRadius: '4px', maxWidth: '500px' }}>
+                        <textarea value={noticeText} onChange={e => setNoticeText(e.target.value)} style={{ width: '100%', height: '120px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', padding: '12px', outline: 'none', marginBottom: '16px', resize: 'none' }} />
+                        <button onClick={saveConfig} style={{ width: '100%', padding: '12px', backgroundColor: '#7f1d1d', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>保存公告</button>
                     </div>
                 )}
             </div>
 
             {editGame && (
                 <Modal title="修改信息" onClose={() => setEditGame(null)}>
-                    <div className="space-y-4">
-                        <input type="text" value={editTitle} onChange={e => setEditTitle(e.target.value)} className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-                        <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-                        <input type="file" accept="image/*" onChange={e => setEditImg(e.target.files[0])} className="w-full text-sm text-stone-400" />
-                        {editTip && <p className="text-red-500 text-sm">{editTip}</p>}
-                        <button onClick={saveEdit} className="w-full py-2 bg-red-900 text-white font-bold rounded">保存</button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <input type="text" value={editTitle} onChange={e => setEditTitle(e.target.value)} style={{ padding: '12px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', outline: 'none' }} />
+                        <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} style={{ padding: '12px', backgroundColor: '#0c0a09', border: '1px solid #44403c', color: '#d6d3d1', borderRadius: '4px', outline: 'none' }} />
+                        <input type="file" accept="image/*" onChange={e => setEditImg(e.target.files[0])} style={{ color: '#a8a29e' }} />
+                        {editTip && <p style={{ color: '#ef4444', fontSize: '14px' }}>{editTip}</p>}
+                        <button onClick={saveEdit} style={{ padding: '12px', backgroundColor: '#7f1d1d', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>保存</button>
                     </div>
                 </Modal>
             )}
@@ -316,19 +273,28 @@ function AdminConsole({ onClose, games, fetchGames }) {
 }
 
 // ==========================================
-// 游戏卡片
+// 游戏卡片 (死锁高度，绝对不乱)
 // ==========================================
 function GameCard({ game, onOpen }) {
     return (
-        <button onClick={onOpen} className="group flex flex-col rounded-md border border-stone-800 bg-stone-900 text-left hover:border-red-900 transition-all overflow-hidden">
-            <div className="h-40 bg-stone-950 flex items-center justify-center border-b border-stone-800">
-                {game.image ? <img src={game.image} className="w-full h-full object-cover" /> : <span className="text-4xl text-stone-800 horror-text">NO SIGNAL</span>}
+        <div onClick={onOpen} style={{ display: 'flex', flexDirection: 'column', backgroundColor: '#1c1917', border: '1px solid #292524', borderRadius: '6px', overflow: 'hidden', cursor: 'pointer', transition: 'all 0.2s' }}>
+            {/* 图片区强制锁定 160px 高度 */}
+            <div style={{ width: '100%', height: '160px', backgroundColor: '#0c0a09', borderBottom: '1px solid #292524', display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0, position: 'relative' }}>
+                {game.image ? (
+                    <img src={game.image} alt={game.title} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8 }} />
+                ) : (
+                    <span style={{ fontSize: '28px', color: '#44403c', letterSpacing: '4px' }} className="horror-text">NO SIGNAL</span>
+                )}
+                <span style={{ position: 'absolute', top: '8px', right: '8px', backgroundColor: 'rgba(0,0,0,0.8)', padding: '2px 6px', fontSize: '10px', fontWeight: 'bold', color: '#ef4444', border: '1px solid #7f1d1d', borderRadius: '2px' }}>
+                    {game.tag || '未分类'}
+                </span>
             </div>
-            <div className="p-4 flex-1">
-                <h3 className="font-bold text-stone-200 horror-text">{game.title}</h3>
-                <p className="text-xs text-stone-500 mt-2 line-clamp-2">{game.desc}</p>
+            {/* 文字区 */}
+            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <h3 style={{ margin: '0 0 8px 0', fontSize: '16px', color: '#d6d3d1', fontWeight: 'bold' }} className="horror-text">{game.title}</h3>
+                <p style={{ margin: 0, fontSize: '12px', color: '#78716c', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: '1.5', flex: 1 }}>{game.desc || '暂无简介'}</p>
             </div>
-        </button>
+        </div>
     );
 }
 
@@ -337,77 +303,63 @@ function GameCard({ game, onOpen }) {
 // ==========================================
 function App() {
     const [games, setGames] = useState([]);
-    const [notice, setNotice] = useState("加载公告中...");
     const [search, setSearch] = useState(false);
     const [admin, setAdmin] = useState(false);
     const [active, setActive] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const load = () => {
-        // 1. 加载游戏列表
         fetch(`./games.json?t=${Date.now()}`)
             .then(r => r.json())
             .then(d => setGames(d || []))
             .catch(() => setGames([]))
             .finally(() => setLoading(false));
-
-        // 2. 加载公告
-        fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_config" }) })
-            .then(r => r.json())
-            .then(d => {
-                if(d.success) setNotice(d.content.notice);
-                else setNotice("公告加载失败");
-            })
-            .catch(() => setNotice("公告获取超时"));
     };
 
-    useEffect(() => { 
-        load(); 
-        window.addEventListener('noticeUpdated', load); 
-        return () => window.removeEventListener('noticeUpdated', load); 
-    }, []);
+    useEffect(() => { load(); }, []);
 
     return (
-        <div className="flex min-h-screen flex-col bg-black">
-            {/* 顶部警告 */}
-            <div className="bg-red-950 text-red-500 text-[11px] font-bold py-2 text-center uppercase tracking-widest">⚠️ 警告：非授权人员禁止访问</div>
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#0a0a0a' }}>
             
-            {/* 纯单行滚动公告，彻底杜绝布局挤压 */}
-            <div className="bg-stone-900 border-b border-stone-800 py-2 overflow-hidden flex items-center gap-2 px-4 z-30">
-                <span className="text-red-500 text-sm animate-pulse">🔔</span>
-                <div className="animate-marquee text-xs font-bold text-stone-400 horror-text whitespace-nowrap">{notice}</div>
+            {/* 顶部警告，没有公告 */}
+            <div style={{ backgroundColor: '#450a0a', color: '#ef4444', fontSize: '11px', fontWeight: 'bold', padding: '8px', textAlign: 'center', letterSpacing: '2px' }}>
+                ⚠️ 警告：非授权人员禁止访问
             </div>
 
             {/* 顶栏 */}
-            <header className="flex justify-between items-center h-16 px-4 border-b border-stone-800 relative sticky top-0 bg-black/90 z-20">
-                <div className="w-8"></div>
-                <h1 className="font-bold text-lg text-stone-200 horror-text">幸福小区记录报告</h1>
-                <button onClick={() => setSearch(true)} className="w-8 h-8 border border-stone-800 flex items-center justify-center text-stone-400 hover:text-red-500 rounded">🔍</button>
+            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '60px', padding: '0 16px', borderBottom: '1px solid #292524', backgroundColor: '#0a0a0a', position: 'sticky', top: 0, zIndex: 20 }}>
+                <div style={{ width: '36px' }}></div>
+                <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#e7e5e4', letterSpacing: '2px' }} className="horror-text">幸福小区记录报告</h1>
+                <button onClick={() => setSearch(true)} style={{ width: '36px', height: '36px', backgroundColor: 'transparent', border: '1px solid #292524', color: '#a8a29e', borderRadius: '4px', cursor: 'pointer' }}>🔍</button>
             </header>
 
             {/* 游戏列表 */}
-            <main className="p-4 flex-1 max-w-6xl mx-auto w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '24px 16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '20px' }}>
                 {loading ? (
-                    <div className="col-span-full text-center text-stone-500 py-20 horror-text">加载异常档案中...</div>
+                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#78716c', padding: '80px 0' }} className="horror-text">加载异常档案中...</div>
                 ) : games.length === 0 ? (
-                    <div className="col-span-full text-center text-stone-500 py-20 horror-text">暂无档案记录</div>
+                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#78716c', padding: '80px 0' }} className="horror-text">暂无档案记录</div>
                 ) : (
                     games.map((g, i) => <GameCard key={i} game={g} onOpen={() => setActive(g)} />)
                 )}
             </main>
 
+            {/* 底部 */}
+            <footer style={{ borderTop: '1px solid #292524', padding: '24px', textAlign: 'center', fontSize: '10px', color: '#57534e', letterSpacing: '2px' }}>
+                © {new Date().getFullYear()} 幸福小区物业管理处 · 机密档案
+            </footer>
+
             {/* 游玩弹窗 */}
             {active && (
-                <div className="fixed inset-0 z-50 bg-black p-2 flex flex-col">
-                    <div className="flex justify-between items-center mb-2 bg-stone-900 p-2 rounded">
-                        <span className="font-bold horror-text text-red-500">{active.title}</span>
-                        <button onClick={() => setActive(null)} className="text-red-500 border border-red-900 px-3 py-1 text-sm rounded">强制关闭</button>
+                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', zIndex: 50, display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', backgroundColor: '#1c1917', borderBottom: '1px solid #292524' }}>
+                        <span style={{ fontWeight: 'bold', color: '#ef4444' }} className="horror-text">{active.title}</span>
+                        <button onClick={() => setActive(null)} style={{ padding: '6px 12px', backgroundColor: 'transparent', border: '1px solid #7f1d1d', color: '#ef4444', borderRadius: '4px', cursor: 'pointer' }}>强制关闭</button>
                     </div>
-                    <iframe src={active.path} className="flex-1 w-full border-0 bg-stone-950 rounded" sandbox="allow-scripts allow-same-origin"></iframe>
+                    <iframe src={active.path} style={{ flex: 1, width: '100%', border: 'none', backgroundColor: '#0c0a09' }} sandbox="allow-scripts allow-same-origin"></iframe>
                 </div>
             )}
 
-            {/* 搜索与后台 */}
             {search && <SearchModal games={games} onClose={() => setSearch(false)} onOpenGame={setActive} onLoginAdmin={() => setAdmin(true)} />}
             {admin && <AdminConsole onClose={() => { setAdmin(false); load(); }} games={games} fetchGames={load} />}
         </div>
