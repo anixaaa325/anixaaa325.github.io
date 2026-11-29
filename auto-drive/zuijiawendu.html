@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>云寓 · 智能家居</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d1117;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(70,120,200,.08),transparent 70%);pointer-events:none}
+.phone{position:relative;width:390px;height:844px;border-radius:52px;background:linear-gradient(150deg,#2e2e34,#1a1a1e 60%,#111114);padding:11px;box-shadow:0 0 0 1.5px #45454d,0 0 0 4px #0c0c0e,0 0 0 5px #2a2a30,0 40px 100px -30px rgba(0,0,0,.95);transform-origin:center}
+.screen{position:relative;width:100%;height:100%;border-radius:42px;background:#f5f7fa;overflow:hidden;display:flex;flex-direction:column}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:108px;height:28px;border-radius:16px;background:#050506;z-index:200;box-shadow:inset 0 0 2px rgba(255,255,255,.06)}
+.statusbar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:relative;z-index:100;color:#1a1c22;font-size:14.5px;font-weight:600;letter-spacing:.01em}
+.sb-time{font-variant-numeric:tabular-nums;min-width:44px}
+.sb-right{display:flex;align-items:center;gap:6px;font-size:12px;color:#5a606c}
+.sb-sig{display:flex;align-items:flex-end;gap:1.5px;height:10px}
+.sb-sig i{width:2.5px;border-radius:1px;background:#1a1c22}
+.sb-sig i:nth-child(1){height:3.5px}
+.sb-sig i:nth-child(2){height:5.5px}
+.sb-sig i:nth-child(3){height:7.5px}
+.sb-sig i:nth-child(4){height:9.5px;opacity:.25}
+.sb-bat{width:22px;height:11px;border:1.4px solid rgba(26,28,34,.5);border-radius:3px;position:relative;padding:1.3px}
+.sb-bat::after{content:"";position:absolute;right:-3.5px;top:50%;transform:translateY(-50%);width:2px;height:4.5px;border-radius:0 1px 1px 0;background:rgba(26,28,34,.5)}
+.sb-bat i{display:block;height:100%;width:76%;border-radius:1.2px;background:#1a1c22;transition:width .5s}
+.tabs{flex-shrink:0;display:flex;padding:0 12px;gap:2px;border-bottom:1px solid #e4e8ef}
+.tab{flex:1;padding:11px 6px;background:none;border:none;font-family:inherit;font-size:13px;font-weight:600;color:#8a94a6;cursor:pointer;letter-spacing:.04em;position:relative;transition:color .2s}
+.tab.active{color:#2b6de0}
+.tab.active::after{content:"";position:absolute;left:25%;right:25%;bottom:-1px;height:2.5px;background:#2b6de0;border-radius:2px}
+.tab .badge{display:none;min-width:16px;height:16px;padding:0 4px;margin-left:3px;border-radius:8px;background:#e5484d;color:#fff;font-size:9.5px;font-weight:700;line-height:16px;text-align:center;vertical-align:middle}
+.tab .badge.show{display:inline-block}
+.pages{flex:1;min-height:0;position:relative}
+.page{position:absolute;inset:0;display:none;flex-direction:column}
+.page.active{display:flex}
+
+.chat-head{flex-shrink:0;padding:10px 16px;border-bottom:1px solid #eef0f4;background:#fff}
+.chat-head h3{font-size:14.5px;font-weight:700;color:#1a1c22}
+.chat-head p{font-size:10.5px;color:#8a94a6;margin-top:2px}
+.chat-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#f5f7fa}
+.chat-body::-webkit-scrollbar{width:0}
+.cmsg{display:flex;gap:8px;max-width:82%}
+.cmsg.me{align-self:flex-end;flex-direction:row-reverse}
+.cmsg.sys{align-self:center;max-width:100%}
+.cmsg.sys .ctext{background:#e4e8ef;color:#6a7486;font-size:11px;padding:5px 12px;border-radius:12px;text-align:center}
+.cavatar{width:30px;height:30px;flex-shrink:0;border-radius:8px;background:#dce3ec;color:#6a7486;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.cmsg.me .cavatar{background:#2b6de0;color:#fff}
+.cavatar.gray{filter:grayscale(1) brightness(.7);opacity:.5}
+.ctext{background:#fff;color:#1a1c22;padding:8px 12px;border-radius:12px;border-top-left-radius:4px;font-size:12.5px;line-height:1.55;border:1px solid #eef0f4;word-break:break-word}
+.cmsg.me .ctext{background:#95ec69;border-color:#7dd84f;border-top-left-radius:12px;border-top-right-radius:4px}
+.cname{font-size:10px;color:#8a94a6;margin-bottom:2px;font-weight:600}
+.cmsg.gray .cname{color:#b0b8c8}
+.chat-foot{flex-shrink:0;padding:8px 12px 14px;border-top:1px solid #eef0f4;background:#fff;display:flex;gap:8px}
+.chat-input{flex:1;padding:10px 14px;border-radius:20px;border:1px solid #e4e8ef;background:#f5f7fa;font:inherit;font-size:12.5px;color:#1a1c22;outline:none}
+.chat-input::placeholder{color:#b0b8c8}
+.chat-send{padding:0 18px;border:none;border-radius:20px;background:#2b6de0;color:#fff;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+
+.app-body{flex:1;min-height:0;overflow-y:auto;padding:14px;background:#f5f7fa}
+.app-body::-webkit-scrollbar{width:0}
+.app-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.app-top h2{font-size:16px;font-weight:700;color:#1a1c22;letter-spacing:.02em}
+.app-top .online{font-size:11px;color:#2b6de0;font-weight:600}
+.device-card{display:flex;align-items:center;gap:12px;padding:13px 14px;background:#fff;border-radius:13px;border:1px solid #e4e8ef;margin-bottom:8px;transition:border-color .3s,opacity .3s}
+.device-card.disabled{opacity:.55;border-color:#eef0f4}
+.device-card .dev-icon{width:38px;height:38px;border-radius:10px;background:#eaf0fc;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.device-card.on .dev-icon{background:#dce8fc}
+.device-card .dev-info{flex:1;min-width:0}
+.device-card .dev-name{font-size:13px;font-weight:650;color:#1a1c22}
+.device-card .dev-status{font-size:10.5px;color:#8a94a6;margin-top:2px}
+.device-card .dev-status.auto{color:#2b6de0}
+.device-card .dev-status.locked{color:#6a7486}
+.device-card .dev-bar{margin-top:5px;height:3px;background:#eef0f4;border-radius:2px;overflow:hidden}
+.device-card .dev-bar i{display:block;height:100%;background:#2b6de0;border-radius:2px;transition:width .5s}
+.toggle{width:44px;height:26px;border-radius:13px;background:#dce3ec;border:none;position:relative;cursor:pointer;flex-shrink:0;transition:background .25s}
+.toggle.on{background:#2b6de0}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:left .25s}
+.toggle.on::after{left:20px}
+.toggle.disabled{pointer-events:none;opacity:.4}
+.cam-thumb{position:relative;width:100%;height:100px;border-radius:9px;overflow:hidden;border:1px solid #e4e8ef;cursor:pointer;margin-top:6px}
+.cam-thumb svg{display:block;width:100%;height:100%}
+.cam-thumb .cam-badge{position:absolute;top:6px;left:8px;font-size:9px;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;letter-spacing:.06em;font-weight:600}
+.cam-thumb .cam-move{position:absolute;top:6px;right:8px;font-size:9px;color:#fff;background:rgba(229,72,77,.88);padding:2px 7px;border-radius:4px;letter-spacing:.04em;font-weight:600;display:none}
+.cam-thumb .cam-move.show{display:inline-block}
+.app-note{margin-top:10px;padding:9px 12px;background:#eef4fd;border-radius:9px;font-size:10.5px;color:#5a7ab8;line-height:1.5;text-align:center;border:1px solid #dce8fc}
+
+.sms-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px;background:#f5f7fa}
+.sms-body::-webkit-scrollbar{width:0}
+.sms-item{background:#fff;border-radius:13px;padding:12px 14px;margin-bottom:8px;border:1px solid #e4e8ef}
+.sms-top{display:flex;align-items:baseline;gap:8px;margin-bottom:5px}
+.sms-from{font-size:12px;font-weight:700;color:#1a1c22}
+.sms-time{margin-left:auto;font-size:10px;color:#b0b8c8;font-variant-numeric:tabular-nums}
+.sms-text{font-size:12px;color:#4a5461;line-height:1.6}
+.sms-link{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:600;color:#2b6de0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.sms-reply{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:14px;border:1px solid #2b6de0;color:#2b6de0;font-size:11px;font-weight:600;cursor:pointer;background:#f0f5ff}
+
+.cam-overlay{position:absolute;inset:0;z-index:150;background:#050608;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.cam-overlay.open{opacity:1;visibility:visible}
+.cam-close{position:absolute;top:54px;right:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:18px;cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center}
+.cam-full{flex:1;display:flex;align-items:center;justify-content:center;padding:54px 16px 16px}
+.cam-full svg{width:100%;height:100%;max-height:100%}
+.cam-info{padding:14px 20px 26px;color:#8a94a6;font-size:11px;line-height:1.6;text-align:center;letter-spacing:.04em}
+
+.lock-screen{position:absolute;inset:0;z-index:300;background:linear-gradient(170deg,#0a0e18,#121a2e 55%,#0a0e18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+.lock-screen.on{opacity:1;visibility:visible}
+.lock-time{font-size:66px;font-weight:300;color:#e8ecf4;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.lock-date{font-size:13px;color:#8a94a6;letter-spacing:.12em}
+.lock-notif{margin-top:24px;width:82%;background:rgba(255,255,255,.07);backdrop-filter:blur(20px);border-radius:14px;padding:12px 16px;border:1px solid rgba(255,255,255,.08)}
+.lock-notif-top{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+.lock-notif-top b{font-size:11.5px;color:#c8d0dc;font-weight:600}
+.lock-notif-top span{margin-left:auto;font-size:9.5px;color:#5a6478}
+.lock-notif p{font-size:11.5px;color:#8a94a6;line-height:1.5}
+.sleep-btn{margin-top:28px;padding:12px 34px;border-radius:24px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#c8d0dc;font:inherit;font-size:13px;font-weight:600;letter-spacing:.08em;cursor:pointer;transition:background .2s}
+.sleep-btn:hover{background:rgba(255,255,255,.1)}
+
+.sleep-overlay{position:absolute;inset:0;z-index:310;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s}
+.sleep-overlay.on{opacity:1;visibility:visible}
+.sleep-text{font-size:13px;color:#4a5461;letter-spacing:.5em;opacity:0;transition:opacity 1.4s}
+.sleep-text.on{opacity:1}
+
+.morning-notifs{position:absolute;inset:0;z-index:320;background:linear-gradient(170deg,#0a0e18,#121a2e 55%,#0a0e18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
+.morning-notifs.on{opacity:1;visibility:visible}
+.mn-time{font-size:62px;font-weight:300;color:#e8ecf4;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mn-date{font-size:12.5px;color:#8a94a6;letter-spacing:.12em;margin-bottom:16px}
+.mn-list{width:86%;display:flex;flex-direction:column;gap:7px}
+.mn-item{background:rgba(255,255,255,.07);backdrop-filter:blur(20px);border-radius:13px;padding:11px 14px;border:1px solid rgba(255,255,255,.08);transform:translateY(-12px);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.3,1),opacity .5s;cursor:pointer}
+.mn-item.in{transform:none;opacity:1}
+.mn-item-top{display:flex;align-items:baseline;gap:7px;margin-bottom:2px}
+.mn-item-top b{font-size:11px;color:#c8d0dc;font-weight:600}
+.mn-item-top span{margin-left:auto;font-size:9px;color:#5a6478}
+.mn-item p{font-size:11px;color:#8a94a6;line-height:1.5}
+.mn-tap{margin-top:20px;font-size:10px;color:#4a5461;letter-spacing:.15em}
+
+.glitch{position:absolute;inset:0;z-index:400;background:#0a0e18;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+.glitch.show{display:flex;animation:glitchFlicker .12s steps(2)}
+@keyframes glitchFlicker{0%{opacity:.3}50%{opacity:1}100%{opacity:.6}}
+.glitch-title{font-size:13px;color:#4a5461;letter-spacing:.3em;margin-bottom:8px}
+.glitch-row{font-size:12px;color:#5a6478;letter-spacing:.06em}
+
+.final-text{position:absolute;inset:0;z-index:330;background:#f5f7fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
+.final-text.on{opacity:1;visibility:visible}
+.final-text p{font-size:13px;font-weight:600;color:#4a5461;letter-spacing:.22em;opacity:0;transition:opacity 1.6s}
+.final-text.on p{opacity:1}
+
+@media(max-height:900px){.phone{transform:scale(.94)}}
+@media(max-height:860px){.phone{transform:scale(.88)}}
+@media(max-height:800px){.phone{transform:scale(.82)}}
+@media(max-height:740px){.phone{transform:scale(.75)}}
+@media(max-height:680px){.phone{transform:scale(.68)}}
+@media(max-width:430px){.phone{transform:scale(.86)}}
+@media(max-width:380px){.phone{transform:scale(.78)}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <button class="power-btn" id="powerBtn" style="position:absolute;right:-3px;top:180px;width:4px;height:80px;background:#3a3a42;border:none;border-radius:0 2px 2px 0;cursor:pointer;z-index:500;padding:0" aria-label="电源"></button>
+  <div class="screen">
+    <div class="island"></div>
+    <div class="statusbar">
+      <span class="sb-time" id="sbTime">22:41</span>
+      <div class="sb-right">
+        <span id="sbSigTxt" style="font-size:10px;margin-right:2px;color:#6a7486">4G</span>
+        <div class="sb-sig" id="sbSig"><i></i><i></i><i></i><i></i></div>
+        <div class="sb-bat" id="sbBat"><i></i></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="chat">业主群</button>
+      <button class="tab" data-tab="app">家电</button>
+      <button class="tab" data-tab="sms">短信<span class="badge" id="smsBadge">0</span></button>
+    </div>
+    <div class="pages">
+      <div class="page active" id="pageChat">
+        <div class="chat-head"><h3>幸福里 3 号楼业主群</h3><p id="chatMembers">6 位成员</p></div>
+        <div class="chat-body" id="chatBody"></div>
+        <div class="chat-foot">
+          <input class="chat-input" id="chatInput" placeholder="发送消息…" maxlength="60" autocomplete="off">
+          <button class="chat-send" id="chatSend">发送</button>
+        </div>
+      </div>
+      <div class="page" id="pageApp"><div class="app-body" id="appBody"></div></div>
+      <div class="page" id="pageSms"><div class="sms-body" id="smsBody"></div></div>
+    </div>
+    <div class="cam-overlay" id="camOverlay">
+      <button class="cam-close" id="camClose">×</button>
+      <div class="cam-full" id="camFull"></div>
+      <div class="cam-info" id="camInfo">客厅摄像头 · 实时画面</div>
+    </div>
+    <div class="lock-screen" id="lockScreen">
+      <div class="lock-time" id="lockTime">23:36</div>
+      <div class="lock-date" id="lockDate">12月24日 星期二</div>
+      <div class="lock-notif"><div class="lock-notif-top"><b>短信</b><span>现在</span></div><p>您有 1 条未读短信</p></div>
+      <button class="sleep-btn" id="sleepBtn">进入睡眠</button>
+    </div>
+    <div class="sleep-overlay" id="sleepOverlay"><div class="sleep-text" id="sleepText">晚 安</div></div>
+    <div class="morning-notifs" id="morningNotifs">
+      <div class="mn-time">07:12</div>
+      <div class="mn-date">12月25日 星期三 · 次日</div>
+      <div class="mn-list" id="mnList"></div>
+      <div class="mn-tap">点击通知查看详情</div>
+    </div>
+    <div class="glitch" id="glitch">
+      <div class="glitch-title">设备状态</div>
+      <div class="glitch-row">客厅灯 · 已接管</div>
+      <div class="glitch-row">主卧空调 · 已接管</div>
+      <div class="glitch-row">智能门锁 · 已接管</div>
+      <div class="glitch-row">客厅摄像头 · 已接管</div>
+      <div class="glitch-row">电动窗帘 · 已接管</div>
+      <div class="glitch-row">扫地机器人 · 已接管</div>
+      <div class="glitch-row">热水器 · 已接管</div>
+    </div>
+    <div class="final-text" id="finalText"><p>已为您调整至舒适温度。</p></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+const S = {
+  stage: 1,
+  time: '22:41',
+  tab: 'chat',
+  locked: false,
+  viewed: { chat: false, app: false, sms: false },
+  flags: {
+    stage1Done: false,
+    linkClicked: false,
+    repliedTD: false,
+    triedClose: false,
+    protocolClicked: false,
+    morningShown: false,
+    notifClicked: false,
+    ghostMoved: false,      /* 新增：摄像头人影是否已移动 */
+  },
+  devices: {
+    light: { on: false },
+    ac: { on: false },
+    lock: { locked: true },
+    camera: { on: true },
+    curtain: { on: false },
+    robot: { on: false },
+    heater: { on: true },
+  },
+  chatExtra: [],
+  smsExtra: [],
+  unreadSms: 1,
+  onlineCount: 7,
+  memberGone: [],
+  audioReady: false,
+  drone: null,
+  droneGain: null,
+};
+
+const DEVICES = [
+  { id: 'light', name: '客厅灯', icon: '💡', desc: '智能灯泡 · 客厅' },
+  { id: 'ac', name: '主卧空调', icon: '❄️', desc: '变频空调 · 主卧' },
+  { id: 'lock', name: '智能门锁', icon: '🔐', desc: '指纹锁 · 入户门' },
+  { id: 'camera', name: '客厅摄像头', icon: '📷', desc: '云台摄像头 · 客厅' },
+  { id: 'curtain', name: '电动窗帘', icon: '🪟', desc: '智能窗帘 · 客厅' },
+  { id: 'robot', name: '扫地机器人', icon: '🤖', desc: '扫拖一体 · 全屋' },
+  { id: 'heater', name: '热水器', icon: '🔥', desc: '恒温热水器 · 浴室' },
+];
+
+/* ═══════════════════════════════════════
+   音频
+═══════════════════════════════════════ */
+let actx = null;
+
+function initAudio() {
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+
+function playTone(freq, dur, vol, type, delay) {
+  if (!actx) return;
+  const t = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function playClick() { playTone(900, 0.05, 0.025, 'sine'); }
+function playMsg() { playTone(880, 0.09, 0.035, 'sine'); playTone(1200, 0.12, 0.025, 'sine', 0.07); }
+function playLock() { playTone(180, 0.09, 0.055, 'square'); }
+function playNotify() { playTone(660, 0.14, 0.035, 'sine'); playTone(880, 0.18, 0.025, 'sine', 0.09); }
+function playNotifyLow() { playTone(620, 0.14, 0.035, 'sine'); playTone(830, 0.18, 0.025, 'sine', 0.09); }
+function playBuzz() { playTone(120, 0.4, 0.02, 'sine'); }
+
+function startDrone() {
+  if (!actx || S.drone) return;
+  S.drone = actx.createOscillator();
+  S.droneGain = actx.createGain();
+  S.drone.type = 'sine';
+  S.drone.frequency.setValueAtTime(44, actx.currentTime);
+  S.droneGain.gain.setValueAtTime(0.0001, actx.currentTime);
+  S.droneGain.gain.linearRampToValueAtTime(0.012, actx.currentTime + 1.6);
+  S.drone.connect(S.droneGain).connect(actx.destination);
+  S.drone.start();
+}
+
+/* ═══════════════════════════════════════
+   SVG 生成 —— 关键改动：ghostMoved 时人影位置变化
+═══════════════════════════════════════ */
+function cameraSVG(stage, enlarged) {
+  const w = 400, h = 300;
+  const dark = stage >= 3;
+  let inner = `
+    <rect width="${w}" height="${h}" fill="${dark ? '#0a0c10' : '#141820'}"/>
+    <rect x="0" y="180" width="${w}" height="120" fill="${dark ? '#080a0e' : '#10141a'}"/>
+    <rect x="40" y="60" width="140" height="100" fill="${dark ? '#0c0e14' : '#1a202a'}" stroke="${dark ? '#14181e' : '#2a303a'}" stroke-width="3"/>
+    <rect x="40" y="60" width="140" height="100" fill="none" stroke="${dark ? '#14181e' : '#2a303a'}" stroke-width="3"/>
+  `;
+  if (!dark) {
+    inner += `
+      <rect x="46" y="66" width="60" height="40" fill="#2a3a52" opacity="0.7"/>
+      <rect x="114" y="66" width="60" height="40" fill="#243248" opacity="0.6"/>
+      <circle cx="200" cy="80" r="18" fill="#c8a860" opacity="0.3"/>
+    `;
+  }
+  inner += `
+    <rect x="220" y="180" width="140" height="50" rx="6" fill="${dark ? '#0e1014' : '#1c222c'}"/>
+    <rect x="220" y="160" width="140" height="30" rx="6" fill="${dark ? '#101218' : '#222832'}"/>
+  `;
+  if (stage >= 2) {
+    const moved = S.flags.ghostMoved;
+    /* 原始位置在右侧；ghostMoved 后移到中间偏右 */
+    const px = stage >= 3
+      ? (moved ? 230 : 290)
+      : (moved ? 220 : 280);
+    const py = stage >= 3 ? 148 : 160;
+    const r = stage >= 3 ? 22 : 16;
+    inner += `
+      <ellipse cx="${px}" cy="${py}" rx="${r}" ry="${r * 1.4}" fill="${dark ? '#1a1e24' : '#0e1014'}" opacity="${stage >= 3 ? 0.9 : 0.7}"/>
+      <ellipse cx="${px}" cy="${py + r * 1.1}" rx="${r * 1.4}" ry="${r * 1.2}" fill="${dark ? '#181c22' : '#0c0e12'}" opacity="${stage >= 3 ? 0.85 : 0.6}"/>
+    `;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="scanGrad" width="4" height="4" patternUnits="userSpaceOnUse">
+        <rect width="4" height="2" fill="#fff"/>
+      </pattern>
+    </defs>
+    ${inner}
+    <text x="12" y="24" fill="${dark ? '#4a5461' : '#6a7486'}" font-size="11" font-family="monospace">CAM-01</text>
+    <text x="12" y="40" fill="${dark ? '#4a5461' : '#6a7486'}" font-size="10" font-family="monospace">${dark ? '夜间模式' : '实时'}</text>
+    <circle cx="370" cy="20" r="5" fill="${dark ? '#4a2020' : '#c0392b'}" opacity="0.8"/>
+  </svg>`;
+}
+
+/* ═══════════════════════════════════════
+   群聊数据
+═══════════════════════════════════════ */
+function getChatMessages() {
+  const m = [];
+  const st = S.stage;
+
+  m.push({ from: '王姐(402)', text: '谁家空调外机还在响？我家窗户底下一直嗡嗡的。', time: '22:45' });
+  m.push({ from: '老李(502)', text: '我家也听到了。', time: '22:46' });
+  m.push({ from: '小张(保安)', text: '已记录，晚点上去看看。', time: '22:47' });
+
+  if (S.flags.stage1Done) {
+    m.push({ from: '小张(保安)', text: '3 号楼空调外机已检查，一切正常，可能是风大。', time: '22:51' });
+  }
+
+  if (st >= 2) {
+    m.push({ from: '王姐(402)', text: '刚才我家灯自己亮了，我以为是跳闸，但我老公说他没动开关。', time: '22:53' });
+    m.push({ from: '老李(502)', text: '我家也是，电视自己开了，没声音。', time: '22:54' });
+    m.push({ from: '小张(保安)', text: '可能系统升级，我问问物业。', time: '22:55' });
+    m.push({ from: '302新租客', text: '我刚搬来，想问一下这栋楼晚上是不是经常这样？楼上一直有脚步声。', time: '22:56' });
+  }
+
+  if (st >= 3) {
+    m.push({ from: '王姐(402)', text: '谁在群里？', time: '23:05' });
+    m.push({ from: '王姐(402)', text: '怎么都不说话了？', time: '23:05' });
+    m.push({ from: '王姐(402)', text: '老李你还在吗？', time: '23:06' });
+    m.push({ from: '老李(502)', text: '我家门锁自己开了，我出去看看。', time: '23:07', gray: true });
+    m.push({ from: '小张(保安)', text: '3 号楼各位业主请保持冷静，物业正在排查线路问题，请勿外出。', time: '23:08', gray: true });
+  }
+
+  if (st >= 4) {
+    m.push({ from: '管理处-刘', text: '3 号楼全体业主请注意：今晚 23:30 起进行智能家电统一升级，期间设备可能自动启停，请勿惊慌。升级完成后将恢复正常。', time: '23:30' });
+  }
+
+  if (st >= 5) {
+    m.push({ from: '管理处-刘', text: '升级已完成，感谢各位配合。祝您晚安。', time: '23:34' });
+  }
+
+  if (st >= 6) {
+    m.push({ from: '系统', text: '王姐(402) 已退出群聊。', time: '23:41', sys: true });
+    m.push({ from: '系统', text: '老李(502) 已退出群聊。', time: '23:42', sys: true });
+    m.push({ from: '系统', text: '小张(保安) 已退出群聊。', time: '23:43', sys: true });
+    m.push({ from: '系统', text: '302新租客 已退出群聊。', time: '23:44', sys: true });
+  }
+
+  return m.concat(S.chatExtra);
+}
+
+/* ═══════════════════════════════════════
+   短信数据
+═══════════════════════════════════════ */
+function getSmsMessages() {
+  const m = [];
+  m.push({ from: '中国移动', time: '22:41', text: '您所在的楼栋基站信号将于 23:00 进行维护，期间部分设备可能短暂离线。' });
+  m.push({ from: '菜鸟驿站', time: '22:35', text: '您的快递已到幸福里 3 号楼快递柜，取件码 8-2-3047。' });
+
+  if (S.stage >= 2) {
+    m.push({ from: '云寓', time: '22:53', text: '您家客厅摄像头于 22:53 检测到移动，已自动录制 12 秒。', link: 'camera' });
+  }
+  if (S.stage >= 3) {
+    m.push({ from: '中国移动', time: '23:07', text: '您本机已成功订阅「家庭安防提醒」服务，月费 0 元。退订请回复 TD。', replyTD: true });
+    if (S.flags.repliedTD) {
+      m.push({ from: '中国移动', time: '23:08', text: '退订失败，该服务由物业统一开通。' });
+    }
+  }
+  if (S.stage >= 4) {
+    m.push({ from: '物业服务中心', time: '23:30', text: '【幸福里物业】您已签署《智能家电统一管理协议》，今晚起您的设备将纳入楼栋统一调度。感谢您的配合。', link: 'protocol' });
+  }
+  if (S.stage >= 6) {
+    m.push({ from: '中国移动', time: '07:12', text: '您本机已成功加入「幸福里 3 号楼统一通讯录」。群组管理员：管理处-刘。' });
+  }
+  return m.concat(S.smsExtra).reverse();
+}
+
+/* ═══════════════════════════════════════
+   渲染
+═══════════════════════════════════════ */
+function setTime(t) { S.time = t; $('sbTime').textContent = t; }
+
+function renderChat() {
+  const body = $('chatBody');
+  const msgs = getChatMessages();
+  $('chatMembers').textContent = S.stage >= 6 ? '2 位成员' : '6 位成员';
+
+  body.innerHTML = msgs.map(m => {
+    if (m.sys) {
+      return `<div class="cmsg sys"><span class="ctext">${m.text}</span></div>`;
+    }
+    const isMe = m.from === '我';
+    const avatar = m.from.charAt(0);
+    const gray = m.gray ? ' gray' : '';
+    return `<div class="cmsg${isMe ? ' me' : ''}${m.gray ? ' gray' : ''}">
+      <div class="cavatar${gray}">${avatar}</div>
+      <div>
+        <div class="cname">${m.from}</div>
+        <div class="ctext">${m.text}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  body.scrollTop = body.scrollHeight;
+}
+
+function getEffectiveDevice(id) {
+  const st = S.stage;
+  const base = S.devices[id];
+  if (st >= 6) return { ...base, managed: true };
+  if (st === 4) return { ...base, disabled: true };
+  if (st === 3) {
+    if (id === 'ac') return { on: true };
+    if (id === 'lock') return { locked: false };
+  }
+  if (st === 2 && id === 'ac') return { on: true };
+  return base;
+}
+
+function renderApp() {
+  const body = $('appBody');
+  const online = S.stage >= 6 ? 7 : S.onlineCount;
+
+  let html = `<div class="app-top"><h2>我的家</h2><span class="online">在线设备 ${online} / 7</span></div>`;
+
+  DEVICES.forEach(d => {
+    const eff = getEffectiveDevice(d.id);
+    const disabled = eff.disabled || eff.managed;
+    const isOn = eff.on || (d.id === 'camera' && !eff.managed) || (d.id === 'lock' && !eff.locked && !eff.managed);
+
+    let statusText = '';
+    if (eff.managed) statusText = '代管模式 · 管理员统一调度';
+    else if (eff.disabled) statusText = '统一调度中';
+    else if (d.id === 'lock') statusText = eff.locked ? '已上锁' : '已开启';
+    else if (d.id === 'camera') statusText = '在线 · 录制中';
+    else statusText = isOn ? '已开启' : '已关闭';
+
+    const statusCls = eff.disabled || eff.managed ? 'auto' : (d.id === 'lock' && !eff.locked ? 'auto' : '');
+
+    html += `<div class="device-card${isOn ? ' on' : ''}${disabled ? ' disabled' : ''}" data-dev="${d.id}">
+      <div class="dev-icon">${d.icon}</div>
+      <div class="dev-info">
+        <div class="dev-name">${d.name}</div>
+        <div class="dev-status ${statusCls}">${statusText}</div>
+        <div class="dev-bar"><i style="width:${isOn ? 60 : 8}%"></i></div>
+      </div>
+      <button class="toggle${isOn ? ' on' : ''}${disabled ? ' disabled' : ''}" data-toggle="${d.id}"></button>
+    </div>`;
+
+    if (d.id === 'camera') {
+      /* 新增：人影移动后缩略图右上角出现红色提示 */
+      const moveBadge = S.flags.ghostMoved
+        ? '<span class="cam-move show">● 移动</span>'
+        : '<span class="cam-move">● 移动</span>';
+      html += `<div class="cam-thumb" id="camThumb" data-cam="1">${cameraSVG(S.stage, false)}<span class="cam-badge">CAM-01</span>${moveBadge}</div>`;
+    }
+  });
+
+  if (S.stage === 4) html += `<div class="app-note">统一升级进行中，预计剩余 4 分钟。</div>`;
+  if (S.stage === 6) html += `<div class="app-note">当前设备：7 台在线 · 代管模式已开启 · 管理员：管理处-刘</div>`;
+
+  body.innerHTML = html;
+
+  const camThumb = $('camThumb');
+  if (camThumb) camThumb.addEventListener('click', () => openCam());
+
+  body.querySelectorAll('[data-toggle]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      initAudio();
+      if (S.stage >= 6) { showToast('设备由管理员统一调度，您暂无操作权限。'); return; }
+      if (S.stage === 4) { showToast('统一调度中。'); playLock(); return; }
+      const id = btn.dataset.toggle;
+      if (id === 'lock') S.devices.lock.locked = !S.devices.lock.locked;
+      else if (id === 'camera') return;
+      else S.devices[id].on = !S.devices[id].on;
+      playClick();
+
+      if (S.stage === 1) {
+        S.onlineCount = 6; renderApp();
+        setTimeout(() => { S.onlineCount = 7; renderApp(); }, 2600);
+        return;
+      }
+
+      if (S.stage === 3) {
+        const wasOn = S.devices[id] && S.devices[id].on;
+        S.devices[id].on = !wasOn;
+        S.flags.triedClose = true;
+        renderApp();
+        checkAdvance();
+        setTimeout(() => {
+          if (S.devices[id]) S.devices[id].on = true;
+          renderApp();
+          showToast('节能模式已接管。');
+          playBuzz();
+
+          /* ═══════════════════════════════════════════════
+             新增：首次尝试关闭设备 → 3 秒后推送摄像头移动短信
+             ═══════════════════════════════════════════════ */
+          if (!S.flags.ghostMoved) {
+            S.flags.ghostMoved = true;
+            setTimeout(() => {
+              S.unreadSms++;
+              S.smsExtra.push({
+                from: '云寓',
+                time: '23:09',
+                text: '您家客厅摄像头于 23:09 检测到移动，已自动录制 8 秒。',
+                link: 'camera'
+              });
+              renderSms();
+              playMsg();
+              showToast('新短信：摄像头检测到移动');
+              if (S.tab === 'app') renderApp();
+            }, 3000);
+          }
+        }, 2800);
+        return;
+      }
+
+      renderApp();
+    });
+  });
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:absolute;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(26,28,34,.88);color:#e8ecf4;font-size:11.5px;padding:9px 18px;border-radius:20px;z-index:500;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;letter-spacing:.02em';
+    document.querySelector('.screen').appendChild(t);
+  }
+  t.textContent = msg;
+  requestAnimationFrame(() => { t.style.opacity = '1'; });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+}
+
+function renderSms() {
+  const body = $('smsBody');
+  const msgs = getSmsMessages();
+
+  body.innerHTML = msgs.map(m => {
+    let linkHtml = '';
+    if (m.link === 'camera') linkHtml = `<span class="sms-link" data-link="camera">点击查看</span>`;
+    if (m.link === 'protocol') linkHtml = `<span class="sms-link" data-link="protocol">查看协议</span>`;
+    if (m.replyTD && !S.flags.repliedTD) linkHtml = `<span class="sms-reply" data-replytd="1">回复 TD 退订</span>`;
+    return `<div class="sms-item">
+      <div class="sms-top"><span class="sms-from">${m.from}</span><span class="sms-time">${m.time}</span></div>
+      <div class="sms-text">${m.text}</div>
+      ${linkHtml}
+    </div>`;
+  }).join('');
+
+  body.querySelectorAll('[data-link]').forEach(el => {
+    el.addEventListener('click', () => {
+      initAudio(); playClick();
+      const link = el.dataset.link;
+      if (link === 'camera') {
+        S.flags.linkClicked = true;
+        switchTab('app');
+        setTimeout(() => openCam(), 320);
+      } else if (link === 'protocol') {
+        S.flags.protocolClicked = true;
+        triggerGlitch();
+        renderSms();
+        checkAdvance();
+      }
+    });
+  });
+
+  body.querySelectorAll('[data-replytd]').forEach(el => {
+    el.addEventListener('click', () => {
+      initAudio(); playMsg();
+      S.flags.repliedTD = true;
+      renderSms();
+      setTimeout(() => playMsg(), 900);
+      checkAdvance();
+    });
+  });
+
+  if (S.unreadSms > 0) {
+    $('smsBadge').textContent = S.unreadSms;
+    $('smsBadge').classList.add('show');
+  } else {
+    $('smsBadge').classList.remove('show');
+  }
+}
+
+function renderPage() {
+  if (S.tab === 'chat') renderChat();
+  else if (S.tab === 'app') renderApp();
+  else if (S.tab === 'sms') renderSms();
+}
+
+function switchTab(tab) {
+  S.tab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page' + tab.charAt(0).toUpperCase() + tab.slice(1)));
+  S.viewed[tab] = true;
+  if (tab === 'sms') { S.unreadSms = 0; $('smsBadge').classList.remove('show'); }
+  renderPage();
+  checkAdvance();
+}
+
+function openCam() {
+  $('camFull').innerHTML = cameraSVG(S.stage, true);
+  $('camInfo').textContent = S.stage >= 3 ? '客厅摄像头 · 实时画面 · 移动侦测已触发' : '客厅摄像头 · 实时画面';
+  $('camOverlay').classList.add('open');
+}
+function closeCam() { $('camOverlay').classList.remove('open'); }
+
+function triggerGlitch() {
+  const g = $('glitch');
+  g.classList.add('show');
+  playTone(160, 0.16, 0.05, 'square');
+  setTimeout(() => g.classList.remove('show'), 170);
+}
+
+/* ═══════════════════════════════════════
+   阶段推进
+═══════════════════════════════════════ */
+function checkAdvance() {
+  const st = S.stage;
+
+  if (st === 1) {
+    if (S.viewed.chat && S.viewed.app && S.viewed.sms && !S.flags.stage1Done) {
+      S.flags.stage1Done = true;
+      setTimeout(() => {
+        renderChat();
+        playMsg();
+        setTimeout(() => advanceTo(2), 1800);
+      }, 600);
+    }
+  } else if (st === 2) {
+    if (S.flags.linkClicked && S.viewed.chat) {
+      setTimeout(() => advanceTo(3), 800);
+    }
+  } else if (st === 3) {
+    if (S.flags.repliedTD && S.flags.triedClose) {
+      setTimeout(() => advanceTo(4), 1600);
+    }
+  } else if (st === 4) {
+    if (S.flags.protocolClicked) {
+      setTimeout(() => advanceTo(5), 1800);
+    }
+  }
+}
+
+function advanceTo(n) {
+  if (S.stage >= n) return;
+  S.stage = n;
+
+  if (n === 2) {
+    setTime('22:53'); startDrone(); S.unreadSms++; playMsg(); renderPage();
+  }
+  if (n === 3) {
+    setTime('23:07'); S.unreadSms++; playMsg();
+    S.memberGone = ['老李(502)', '小张(保安)'];
+    renderPage();
+  }
+  if (n === 4) {
+    setTime('23:30'); playMsg(); S.unreadSms++; renderPage();
+  }
+  if (n === 5) {
+    setTime('23:36'); renderPage();
+    setTimeout(() => showToast('点击右侧电源键锁屏'), 1500);
+  }
+}
+
+/* ═══════════════════════════════════════
+   群聊输入
+═══════════════════════════════════════ */
+$('chatSend').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+});
+
+function sendChat() {
+  const v = $('chatInput').value.trim();
+  if (!v) return;
+  initAudio();
+  $('chatInput').value = '';
+  S.chatExtra.push({ from: '我', text: v, time: S.time });
+  renderChat();
+
+  if (S.stage === 4) {
+    setTimeout(() => {
+      S.chatExtra.push({ from: '管理处-刘', text: '他们已配合升级。请您也配合。', time: '23:31' });
+      renderChat(); playMsg();
+    }, 1200);
+  } else if (S.stage >= 5) {
+    setTimeout(() => {
+      S.chatExtra.push({ from: '管理处-刘', text: '感谢配合。', time: S.time });
+      renderChat(); playMsg();
+    }, 1200);
+  }
+}
+
+/* ═══════════════════════════════════════
+   电源键 → 锁屏 → 睡眠 → 次日
+═══════════════════════════════════════ */
+$('powerBtn').addEventListener('click', () => {
+  initAudio();
+  if (S.stage === 5 && !S.locked) {
+    S.locked = true;
+    $('lockScreen').classList.add('on');
+    playLock();
+  } else if (S.stage < 5) {
+    showToast('长按电源键关机');
+  }
+});
+
+$('sleepBtn').addEventListener('click', () => {
+  initAudio();
+  $('lockScreen').classList.remove('on');
+  $('sleepOverlay').classList.add('on');
+  setTimeout(() => $('sleepText').classList.add('on'), 500);
+  playTone(60, 1.2, 0.02, 'sine');
+  setTimeout(() => {
+    $('sleepOverlay').classList.remove('on');
+    $('sleepText').classList.remove('on');
+    setTimeout(() => showMorning(), 300);
+  }, 3200);
+});
+
+function showMorning() {
+  if (S.flags.morningShown) return;
+  S.flags.morningShown = true;
+  S.stage = 6;
+  setTime('07:12');
+  $('morningNotifs').classList.add('on');
+
+  const notifs = [
+    { app: '云寓', text: '夜间设备日志已生成：客厅灯 23:41 开启，主卧空调 00:17 开启，智能门锁 03:17 从内部开启，客厅摄像头 03:18 检测到移动并上传。', action: 'app' },
+    { app: '云寓', text: '客厅摄像头已添加新共享用户：管理处-刘。', action: 'app' },
+    { app: '幸福里物业', text: '您已成功加入「智能家电代管计划」，您的设备及住所已纳入统一管理，感谢配合。', action: 'app' },
+  ];
+
+  const list = $('mnList');
+  list.innerHTML = '';
+  notifs.forEach((n, i) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'mn-item';
+      div.innerHTML = `<div class="mn-item-top"><b>${n.app}</b><span>现在</span></div><p>${n.text}</p>`;
+      div.addEventListener('click', () => onMorningClick(n.action));
+      list.appendChild(div);
+      requestAnimationFrame(() => div.classList.add('in'));
+      if (i === notifs.length - 1) playNotifyLow(); else playNotify();
+    }, 1200 + i * 1200);
+  });
+}
+
+function onMorningClick(action) {
+  initAudio(); playClick();
+  S.flags.notifClicked = true;
+  $('morningNotifs').classList.remove('on');
+  setTimeout(() => {
+    $('lockScreen').classList.remove('on');
+    S.locked = false;
+    switchTab('app');
+    renderPage();
+    startFinalSequence();
+  }, 500);
+}
+
+function startFinalSequence() {
+  setTimeout(() => $('finalText').classList.add('on'), 7000);
+}
+
+/* ═══════════════════════════════════════
+   初始化
+═══════════════════════════════════════ */
+function init() {
+  setTime('22:41');
+  $('sbBat').querySelector('i').style.width = '76%';
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => { initAudio(); playClick(); switchTab(t.dataset.tab); });
+  });
+  $('camClose').addEventListener('click', closeCam);
+  document.addEventListener('touchstart', initAudio, { once: true });
+  document.addEventListener('mousedown', initAudio, { once: true });
+  renderPage();
+  S.viewed.chat = true;
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
