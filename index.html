@@ -5,18 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>幸福小区记录报告</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = { darkMode: 'class' };
-</script>
-<script>
-  (function () {
-    try {
-      var s = localStorage.getItem('gamehub-theme');
-      var d = s === 'dark' || (s === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (d) document.documentElement.classList.add('dark');
-    } catch (e) {}
-  })();
-</script>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
@@ -30,26 +18,16 @@
   .horror-text { font-family: 'Courier New', Courier, monospace; }
 </style>
 </head>
-<body class="bg-stone-200 text-stone-800 antialiased dark:bg-black dark:text-stone-300">
+<body class="bg-black text-stone-300 antialiased min-h-screen">
 <div id="root"></div>
 <script type="text/babel">
 const { useState, useEffect, useRef } = React;
 const ADMIN_PASSWORD = "325zjhsdsb";
-const THEME_KEY = "gamehub-theme";
-
-function getInitialDark() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "dark") return true;
-    if (saved === "light") return false;
-  } catch (e) {}
-  return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-}
 
 function Modal({ title, onClose, children, width }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className={"fade-in w-full overflow-hidden rounded-sm border border-stone-700 bg-stone-900 shadow-2xl text-stone-300 " + (width || "max-w-md")} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className={"fade-in w-full overflow-hidden rounded-md border border-stone-800 bg-stone-950 shadow-2xl " + (width || "max-w-md")} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-4 border-b border-stone-800 bg-black px-5 py-4">
           <h3 className="text-lg font-bold horror-text tracking-widest text-red-600">[ {title} ]</h3>
           <button onClick={onClose} className="shrink-0 rounded text-stone-500 transition hover:text-red-500">✕</button>
@@ -60,28 +38,64 @@ function Modal({ title, onClose, children, width }) {
   );
 }
 
-function AdminLoginModal({ onClose, onSuccess }) {
-  const [pwd, setPwd] = useState("");
-  const [err, setErr] = useState("");
-  const submit = (e) => {
-    e.preventDefault();
-    if (pwd === ADMIN_PASSWORD) { setPwd(""); setErr(""); onSuccess(); }
-    else { setErr("权限验证失败"); }
-  };
+// ------------------- 搜索与管理入口 -------------------
+function SearchModal({ games, onClose, onOpenGame, onLoginAdmin }) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const isPassword = searchTerm === ADMIN_PASSWORD;
+  
+  const filteredGames = searchTerm && !isPassword 
+    ? games.filter(g => g.title.includes(searchTerm) || g.desc.includes(searchTerm) || g.tag.includes(searchTerm))
+    : [];
+
   return (
-    <Modal title="身份核实" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4 pt-2">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-stone-400">输入密钥</label>
-          <input type="password" value={pwd} autoFocus onChange={(e) => { setPwd(e.target.value); setErr(""); }} className="w-full rounded-sm border border-stone-700 bg-black px-3.5 py-2.5 text-sm text-red-500 outline-none focus:border-red-600" />
-          {err ? <p className="mt-1.5 text-xs text-red-500">{err}</p> : null}
-        </div>
-        <button type="submit" className="w-full rounded-sm bg-red-900/50 border border-red-800 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-900 transition">核实</button>
-      </form>
+    <Modal title="检索档案" onClose={onClose} width="max-w-lg">
+      <div className="space-y-4">
+        <input 
+          type="text" 
+          value={searchTerm} 
+          onChange={e => setSearchTerm(e.target.value)}
+          placeholder="输入关键词搜索，或输入密码进入后台..." 
+          className="w-full rounded border border-stone-700 bg-black px-4 py-3 text-sm text-stone-200 focus:border-red-600 outline-none"
+          autoFocus
+        />
+        
+        {isPassword && (
+          <div 
+            onClick={() => { onLoginAdmin(); onClose(); }}
+            className="p-4 bg-red-950/40 border border-red-900 rounded cursor-pointer hover:bg-red-900/60 transition flex items-center justify-between"
+          >
+            <div>
+              <p className="text-red-500 font-bold">🔑 密码正确</p>
+              <p className="text-xs text-red-600/70 mt-1">点击进入管理员控制台</p>
+            </div>
+            <span className="text-red-500 font-bold">→</span>
+          </div>
+        )}
+
+        {!isPassword && filteredGames.length > 0 && (
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {filteredGames.map((g, i) => (
+              <div 
+                key={i} 
+                onClick={() => { onOpenGame(g); onClose(); }}
+                className="p-3 border border-stone-800 bg-stone-900 hover:border-red-800 cursor-pointer rounded transition"
+              >
+                <p className="font-bold text-stone-200">{g.title}</p>
+                <p className="text-xs text-stone-500 mt-1">{g.tag}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!isPassword && searchTerm && filteredGames.length === 0 && (
+          <p className="text-center text-stone-500 text-sm py-4">未找到匹配的档案记录。</p>
+        )}
+      </div>
     </Modal>
   );
 }
 
+// ------------------- 管理员控制台 -------------------
 function AdminConsole({ onClose, onSuccess, games }) {
   const [activeTab, setActiveTab] = useState("upload");
   
@@ -89,74 +103,75 @@ function AdminConsole({ onClose, onSuccess, games }) {
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [tag, setTag] = useState("异常收容");
+  const [tag, setTag] = useState("常规游戏");
   const [imageFile, setImageFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [tip, setTip] = useState("");
-  const fileRef = useRef(null);
-  const imgRef = useRef(null);
 
   // 编辑相关
   const [editingGame, setEditingGame] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editImage, setEditImage] = useState(null);
   const [editTip, setEditTip] = useState("");
 
   const handleUpload = () => {
-    if (!file || !title) { setTip("⚠️ 请选择文件并填写标题"); return; }
+    if (!file || !title) { setTip("⚠️ 请选择游戏文件并填写名称"); return; }
     setUploading(true);
-    setTip("⏳ 正在归档记录...");
+    setTip("⏳ 正在上传发布...");
 
     const reader = new FileReader();
     reader.onload = async (event) => {
       const fileContent = event.target.result;
       const base64Content = btoa(unescape(encodeURIComponent(fileContent)));
       
-      let imgBase64 = null, imgExt = null;
-      if (imageFile) {
-        const imgReader = new FileReader();
-        imgReader.onload = async (imgEvent) => {
-          const dataUrl = imgEvent.target.result;
-          imgBase64 = dataUrl.split(',')[1];
-          imgExt = imageFile.name.split('.').pop();
-          await sendData(fileContent, base64Content, imgBase64, imgExt);
-        };
-        imgReader.readAsDataURL(imageFile);
-      } else {
-        await sendData(fileContent, base64Content, null, null);
-      }
+      const processImage = async () => {
+        let imgBase64 = null, imgExt = null;
+        if (imageFile) {
+          return new Promise((resolve) => {
+            const imgReader = new FileReader();
+            imgReader.onload = (e) => {
+              imgBase64 = e.target.result.split(',')[1];
+              imgExt = imageFile.name.split('.').pop();
+              resolve({ imgBase64, imgExt });
+            };
+            imgReader.readAsDataURL(imageFile);
+          });
+        }
+        return { imgBase64, imgExt };
+      };
+
+      const { imgBase64, imgExt } = await processImage();
+
+      try {
+        const res = await fetch("https://plain-mud-b55a.3511158918.workers.dev", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name, fileContent: base64Content, title, desc, tag, imageBase64: imgBase64, imageExt: imgExt
+          })
+        });
+        if (res.ok) {
+          setTip("✅ 发布成功！");
+          setTimeout(() => { onSuccess(); onClose(); }, 1500);
+        } else {
+          setTip("❌ 发布失败");
+          setUploading(false);
+        }
+      } catch (err) { setTip(`❌ 网络错误`); setUploading(false); }
     };
     reader.readAsText(file);
   };
 
-  const sendData = async (fileContent, base64Content, imgBase64, imgExt) => {
-    try {
-      const res = await fetch("https://plain-mud-b55a.3511158918.workers.dev", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name, fileContent: base64Content, title, desc, tag, imageBase64: imgBase64, imageExt: imgExt
-        })
-      });
-      if (res.ok) {
-        setTip("✅ 归档成功！");
-        setTimeout(() => { onSuccess(); onClose(); }, 1500);
-      } else {
-        setTip("❌ 归档失败");
-        setUploading(false);
-      }
-    } catch (err) { setTip(`❌ 网络错误`); setUploading(false); }
-  };
-
   const handleSync = async () => {
-    setSyncing(true); setTip("⏳ 正在扫描历史档案...");
+    setSyncing(true); setTip("⏳ 正在扫描旧文件...");
     try {
       const res = await fetch("https://plain-mud-b55a.3511158918.workers.dev", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sync" })
       });
       const result = await res.json();
-      setTip(result.added > 0 ? `✅ 找回了 ${result.added} 份旧档案。` : "✅ 档案无遗漏。");
+      setTip(result.added > 0 ? `✅ 找回了 ${result.added} 个旧游戏。` : "✅ 文件已全部同步。");
       setTimeout(() => { onSuccess(); onClose(); }, 1500);
     } catch (err) { setTip("❌ 同步失败"); }
     setSyncing(false);
@@ -164,10 +179,24 @@ function AdminConsole({ onClose, onSuccess, games }) {
 
   const handleEditSave = async () => {
     setEditTip("⏳ 更新中...");
+    
+    const processImage = async () => {
+      if (editImage) {
+        return new Promise((resolve) => {
+          const imgReader = new FileReader();
+          imgReader.onload = (e) => resolve({ imgBase64: e.target.result.split(',')[1], imgExt: editImage.name.split('.').pop() });
+          imgReader.readAsDataURL(editImage);
+        });
+      }
+      return { imgBase64: null, imgExt: null };
+    };
+
+    const { imgBase64, imgExt } = await processImage();
+
     try {
       const res = await fetch("https://plain-mud-b55a.3511158918.workers.dev", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "edit", path: editingGame.path, newTitle: editTitle, newDesc: editDesc })
+        body: JSON.stringify({ action: "edit", path: editingGame.path, newTitle: editTitle, newDesc: editDesc, imageBase64: imgBase64, imageExt: imgExt })
       });
       if (res.ok) {
         setEditTip("✅ 更新成功");
@@ -177,86 +206,95 @@ function AdminConsole({ onClose, onSuccess, games }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-stone-950 text-stone-300 p-4 sm:p-8">
-      <div className="mx-auto w-full max-w-4xl flex-1 flex flex-col">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-stone-950 p-4 sm:p-8 overflow-y-auto">
+      <div className="mx-auto w-full max-w-4xl flex-1">
         <div className="flex items-center justify-between border-b border-stone-800 pb-4 mb-6">
-          <h2 className="text-2xl font-bold text-red-600 horror-text">[ 异常收容系统 - 控制台 ]</h2>
-          <button onClick={onClose} className="border border-stone-700 px-4 py-1.5 text-sm hover:bg-stone-800 hover:text-white transition">退出系统</button>
+          <h2 className="text-2xl font-bold text-red-600 horror-text">[ 管理员控制台 ]</h2>
+          <button onClick={onClose} className="border border-stone-700 px-4 py-1.5 text-sm hover:bg-stone-800 hover:text-white transition">退出后台</button>
         </div>
         
         <div className="flex gap-4 mb-6">
-          <button onClick={() => setActiveTab("upload")} className={`px-4 py-2 text-sm font-bold border-b-2 ${activeTab === 'upload' ? 'border-red-600 text-red-500' : 'border-transparent hover:text-stone-100'}`}>归档新异常</button>
-          <button onClick={() => setActiveTab("manage")} className={`px-4 py-2 text-sm font-bold border-b-2 ${activeTab === 'manage' ? 'border-red-600 text-red-500' : 'border-transparent hover:text-stone-100'}`}>管理现有档案</button>
+          <button onClick={() => setActiveTab("upload")} className={`px-4 py-2 text-sm font-bold border-b-2 ${activeTab === 'upload' ? 'border-red-600 text-red-500' : 'border-transparent hover:text-stone-100'}`}>添加新游戏</button>
+          <button onClick={() => setActiveTab("manage")} className={`px-4 py-2 text-sm font-bold border-b-2 ${activeTab === 'manage' ? 'border-red-600 text-red-500' : 'border-transparent hover:text-stone-100'}`}>管理已有游戏</button>
         </div>
 
         {activeTab === 'upload' && (
           <div className="space-y-5 max-w-xl">
              <div className="flex items-center justify-between bg-stone-900 p-4 border border-stone-800 rounded">
                <div>
-                  <p className="font-bold text-red-500">扫描历史遗留文件</p>
-                  <p className="text-xs text-stone-500 mt-1">自动检索仓库并补齐记录</p>
+                  <p className="font-bold text-stone-200">同步仓库旧文件</p>
+                  <p className="text-xs text-stone-500 mt-1">把以前传的、但没显示的游戏找回来</p>
                </div>
-               <button onClick={handleSync} disabled={syncing || uploading} className="bg-stone-800 px-4 py-2 text-xs font-bold hover:bg-stone-700">{syncing ? "扫描中..." : "执行扫描"}</button>
+               <button onClick={handleSync} disabled={syncing || uploading} className="bg-stone-800 px-4 py-2 text-xs font-bold text-stone-300 hover:bg-stone-700 rounded transition">{syncing ? "扫描中..." : "一键同步"}</button>
              </div>
 
-             <div className="grid grid-cols-1 gap-4">
+             <div className="grid grid-cols-1 gap-4 bg-stone-900 p-5 rounded border border-stone-800">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-stone-500 tracking-wider">1. 上传异常实体 (HTML文件)</label>
+                  <label className="mb-2 block text-sm font-bold text-stone-400">1. 选择游戏文件 (HTML)</label>
                   <input type="file" accept=".html" onChange={(e) => { const f = e.target.files[0]; if(f){setFile(f); setTitle(f.name.replace('.html',''));} }} className="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-stone-800 file:text-stone-300 hover:file:bg-stone-700" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-stone-500 tracking-wider">2. 上传监控影像 (封面图片，可选)</label>
+                  <label className="mb-2 block text-sm font-bold text-stone-400">2. 上传封面图片 (可选)</label>
                   <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files[0])} className="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-stone-800 file:text-stone-300 hover:file:bg-stone-700" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-500 tracking-wider">档案代号 (标题)</label>
-                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200" />
+                    <label className="mb-2 block text-sm font-bold text-stone-400">游戏名称</label>
+                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200 focus:border-red-600 outline-none" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-500 tracking-wider">危险等级 (标签)</label>
-                    <input type="text" value={tag} onChange={e => setTag(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200" />
+                    <label className="mb-2 block text-sm font-bold text-stone-400">游戏标签 (分类)</label>
+                    <input type="text" value={tag} onChange={e => setTag(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200 focus:border-red-600 outline-none" />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-stone-500 tracking-wider">异常描述 (简介)</label>
-                  <input type="text" value={desc} onChange={e => setDesc(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200" />
+                  <label className="mb-2 block text-sm font-bold text-stone-400">游戏简介</label>
+                  <input type="text" value={desc} onChange={e => setDesc(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200 focus:border-red-600 outline-none" />
                 </div>
              </div>
-             {tip && <div className="p-3 bg-red-950/30 border border-red-900 text-red-500 text-sm">{tip}</div>}
-             <button onClick={handleUpload} disabled={uploading || syncing} className="w-full py-3 bg-red-900/80 hover:bg-red-800 text-white font-bold tracking-widest text-sm border border-red-700 rounded transition">{uploading ? "正在归档..." : "确认归档"}</button>
+             
+             {tip && <div className="p-3 bg-red-950/30 border border-red-900 text-red-500 text-sm rounded">{tip}</div>}
+             <button onClick={handleUpload} disabled={uploading || syncing} className="w-full py-3 bg-red-900/80 hover:bg-red-800 text-white font-bold tracking-widest text-sm border border-red-700 rounded transition">{uploading ? "正在发布..." : "确认发布新游戏"}</button>
           </div>
         )}
 
         {activeTab === 'manage' && (
           <div className="space-y-4 max-w-2xl">
-            {games.length === 0 ? <p className="text-stone-500 text-sm">暂无档案记录。</p> : null}
+            {games.length === 0 ? <p className="text-stone-500 text-sm">暂无游戏。</p> : null}
             {games.map((g, i) => (
               <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between bg-stone-900 border border-stone-800 p-4 rounded">
-                <div>
-                  <p className="font-bold text-stone-200">{g.title} <span className="text-xs text-red-500 font-normal">[{g.tag}]</span></p>
-                  <p className="text-xs text-stone-500 mt-1 line-clamp-1">{g.desc}</p>
+                <div className="flex items-center gap-4">
+                  {g.image ? <img src={g.image} className="w-12 h-12 object-cover rounded" /> : <div className="w-12 h-12 bg-stone-800 rounded flex items-center justify-center text-xs text-stone-600">无图</div>}
+                  <div>
+                    <p className="font-bold text-stone-200">{g.title} <span className="text-xs text-red-500 font-normal ml-2">[{g.tag}]</span></p>
+                    <p className="text-xs text-stone-500 mt-1 line-clamp-1">{g.desc}</p>
+                  </div>
                 </div>
-                <button onClick={() => { setEditingGame(g); setEditTitle(g.title); setEditDesc(g.desc); setEditTip(""); }} className="mt-3 sm:mt-0 px-4 py-2 text-xs font-bold text-stone-400 border border-stone-700 hover:bg-stone-800 hover:text-white transition">修改记录</button>
+                <button onClick={() => { setEditingGame(g); setEditTitle(g.title); setEditDesc(g.desc); setEditImage(null); setEditTip(""); }} className="mt-3 sm:mt-0 px-4 py-2 text-xs font-bold text-stone-400 border border-stone-700 hover:bg-stone-800 hover:text-white transition rounded shrink-0">修改设置</button>
               </div>
             ))}
           </div>
         )}
       </div>
 
+      {/* 修改游戏信息的弹窗 */}
       {editingGame && (
-        <Modal title="修改档案信息" onClose={() => setEditingGame(null)}>
+        <Modal title="修改游戏设置" onClose={() => setEditingGame(null)}>
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-sm text-stone-400">修改代号 (标题)</label>
-              <input type="text" value={editTitle} onChange={e => setEditTitle(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200" />
+              <label className="mb-1 block text-sm text-stone-400">游戏名称</label>
+              <input type="text" value={editTitle} onChange={e => setEditTitle(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200 focus:border-red-600 outline-none" />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-stone-400">修改描述 (简介)</label>
-              <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200" />
+              <label className="mb-1 block text-sm text-stone-400">游戏简介</label>
+              <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} className="w-full rounded border border-stone-700 bg-black px-3 py-2 text-sm text-stone-200 focus:border-red-600 outline-none" />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-stone-400">更换封面图 (不选则保持原图)</label>
+              <input type="file" accept="image/*" onChange={e => setEditImage(e.target.files[0])} className="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-stone-800 file:text-stone-300 hover:file:bg-stone-700" />
             </div>
             {editTip && <p className="text-xs text-red-500">{editTip}</p>}
-            <button onClick={handleEditSave} className="w-full py-2 bg-red-900/80 hover:bg-red-800 text-white text-sm font-bold border border-red-700 rounded">保存修改</button>
+            <button onClick={handleEditSave} className="w-full py-2.5 bg-red-900/80 hover:bg-red-800 text-white text-sm font-bold border border-red-700 rounded transition">保存所有修改</button>
           </div>
         </Modal>
       )}
@@ -264,6 +302,7 @@ function AdminConsole({ onClose, onSuccess, games }) {
   );
 }
 
+// ------------------- 游戏游玩内嵌弹窗 -------------------
 function GameModal({ game, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-0 sm:p-6 backdrop-blur-md">
@@ -283,10 +322,10 @@ function GameModal({ game, onClose }) {
   );
 }
 
+// ------------------- 游戏卡片 -------------------
 function GameCard({ game, onOpen }) {
   return (
     <button onClick={onOpen} className="group relative flex flex-col items-start overflow-hidden rounded-md border border-stone-800 bg-stone-900 p-0 text-left transition-all hover:border-red-900 hover:shadow-[0_0_20px_rgba(255,0,0,0.15)]">
-      {/* 封面图区域 */}
       <div className="w-full h-40 bg-stone-950 border-b border-stone-800 relative overflow-hidden flex items-center justify-center">
         {game.image ? (
           <img src={game.image} alt={game.title} className="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition duration-500" />
@@ -295,12 +334,11 @@ function GameCard({ game, onOpen }) {
         )}
         <span className="absolute top-2 right-2 bg-black/80 px-2 py-1 text-[10px] font-bold text-red-500 border border-red-900 rounded-sm tracking-wider">{game.tag}</span>
       </div>
-      
       <div className="p-4 w-full">
         <h3 className="text-base font-bold text-stone-300 tracking-wider horror-text group-hover:text-red-500 transition-colors">{game.title}</h3>
         <p className="mt-2 text-xs text-stone-500 line-clamp-2 leading-relaxed">{game.desc}</p>
         <div className="mt-4 pt-3 border-t border-stone-800/50 flex w-full justify-between items-center">
-          <span className="text-[10px] text-stone-600 font-mono">ID: {game.emoji}</span>
+          <span className="text-[10px] text-stone-600 font-mono">STATUS: ACTIVE</span>
           <span className="text-xs font-bold text-red-600 opacity-0 group-hover:opacity-100 transition-opacity">接入记录 →</span>
         </div>
       </div>
@@ -308,12 +346,13 @@ function GameCard({ game, onOpen }) {
   );
 }
 
+// ------------------- 主应用 -------------------
 function App() {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [dark, setDark] = useState(getInitialDark);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
+  
+  const [showSearch, setShowSearch] = useState(false);
   const [showConsole, setShowConsole] = useState(false);
   const [activeGame, setActiveGame] = useState(null);
 
@@ -331,38 +370,29 @@ function App() {
 
   useEffect(() => { fetchGames(); }, []);
 
-  const clickCount = useRef(0);
-  const clickTimer = useRef(null);
-  const handleSecretClick = () => {
-    clickCount.current += 1;
-    clearTimeout(clickTimer.current);
-    clickTimer.current = setTimeout(() => { clickCount.current = 0; }, 2000);
-    if (clickCount.current >= 5) { setShowLogin(true); clickCount.current = 0; }
-  };
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (dark) root.classList.add("dark"); else root.classList.remove("dark");
-    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
-  }, [dark]);
-
   return (
-    <div className="flex min-h-screen flex-col bg-stone-200 dark:bg-black">
-      {/* 顶部警告条 */}
+    <div className="flex min-h-screen flex-col bg-black">
       <div className="bg-red-950 border-b border-red-900 px-4 py-1.5 text-center text-[11px] font-bold tracking-widest text-red-500 uppercase">
         ⚠️ 警告：幸福小区异常收容记录，非授权人员禁止访问
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-stone-300 dark:border-stone-800 bg-stone-100/90 dark:bg-black/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-stone-800 bg-black/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8 relative">
+          
+          {/* 左侧留空，保持标题居中 */}
           <div className="w-10"></div>
-          <h1 className="text-xl font-bold tracking-widest text-stone-800 dark:text-stone-200 horror-text">幸福小区记录报告</h1>
-          <div className="flex items-center justify-end gap-2">
-            {isAdmin && (
-              <button onClick={() => setShowConsole(true)} className="absolute right-16 text-xs font-bold text-red-600 border border-red-900 px-2 py-1 rounded">系统控制台</button>
-            )}
-            <button onClick={() => setDark(!dark)} className="flex h-9 w-9 items-center justify-center rounded border border-stone-300 dark:border-stone-800 text-base transition hover:bg-stone-200 dark:hover:bg-stone-900">
-              {dark ? "🩸" : "☀️"}
+          
+          <h1 className="text-xl font-bold tracking-widest text-stone-200 horror-text">幸福小区记录报告</h1>
+          
+          {/* 右侧：放大镜（搜索/隐藏入口） */}
+          <div className="flex items-center justify-end">
+            <button 
+              onClick={() => setShowSearch(true)} 
+              className="flex h-9 w-9 items-center justify-center rounded border border-stone-800 text-stone-400 transition hover:bg-stone-900 hover:text-red-500"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
             </button>
           </div>
         </div>
@@ -378,13 +408,28 @@ function App() {
         )}
       </main>
 
-      <footer className="border-t border-stone-300 dark:border-stone-800 py-6 text-center text-[10px] text-stone-500 tracking-widest">
-        <p onClick={handleSecretClick} className="cursor-default select-none hover:text-red-900 transition-colors">© {new Date().getFullYear()} 幸福小区物业管理处 · 机密档案</p>
+      <footer className="border-t border-stone-800 py-6 text-center text-[10px] text-stone-600 tracking-widest">
+        <p className="cursor-default select-none">© {new Date().getFullYear()} 幸福小区物业管理处 · 机密档案</p>
       </footer>
 
       {activeGame && <GameModal game={activeGame} onClose={() => setActiveGame(null)} />}
-      {showLogin && <AdminLoginModal onClose={() => setShowLogin(false)} onSuccess={() => { setIsAdmin(true); setShowLogin(false); }} />}
-      {showConsole && <AdminConsole games={games} onClose={() => setShowConsole(false)} onSuccess={fetchGames} />}
+      
+      {showSearch && (
+        <SearchModal 
+          games={games} 
+          onClose={() => setShowSearch(false)} 
+          onOpenGame={(g) => setActiveGame(g)}
+          onLoginAdmin={() => { setIsAdmin(true); setShowConsole(true); }}
+        />
+      )}
+
+      {showConsole && isAdmin && (
+        <AdminConsole 
+          games={games} 
+          onClose={() => { setShowConsole(false); setIsAdmin(false); }} 
+          onSuccess={fetchGames} 
+        />
+      )}
     </div>
   );
 }
