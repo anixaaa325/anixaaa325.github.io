@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>晒被子</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;overflow:hidden;background:#0b0d12;
+  display:flex;align-items:center;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 55% at 50% 45%,#232830 0%,#0a0c10 75%);
+}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;transform-origin:center center}
+.caption{font-size:11px;color:#3a3f4a;letter-spacing:.22em;white-space:nowrap}
+
+.phone{
+  position:relative;width:418px;height:872px;padding:14px;border-radius:54px;
+  background:linear-gradient(155deg,#33353c,#191a1f 55%,#0d0e11);
+  box-shadow:0 0 0 2px #07080a,0 0 0 3px #37383f,
+             0 34px 80px -22px rgba(0,0,0,.96),
+             0 0 100px -40px rgba(90,120,180,.1);
+}
+.phone::after{content:"";position:absolute;inset:0;border-radius:54px;pointer-events:none;border:1px solid rgba(255,255,255,.06)}
+.side-btn{position:absolute;background:#26272d;border-radius:2px;box-shadow:inset 0 1px 1px rgba(255,255,255,.08)}
+.side-btn.power{right:-3px;top:206px;width:4px;height:78px}
+.side-btn.volup{left:-3px;top:170px;width:4px;height:44px}
+.side-btn.voldn{left:-3px;top:226px;width:4px;height:44px}
+
+.screen{
+  position:relative;width:390px;height:844px;border-radius:42px;
+  background:#dce4ee;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.island{
+  position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:112px;height:30px;border-radius:16px;background:#050506;z-index:60;
+  box-shadow:inset 0 0 2px rgba(255,255,255,.06);
+}
+
+.statusbar{
+  flex-shrink:0;height:60px;padding:0 22px;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding-bottom:10px;
+  background:linear-gradient(180deg,#f5f8fc,#e4ebf3);
+  border-bottom:1px solid #c8d4e0;
+  position:relative;z-index:20;
+}
+.sb-day{
+  font-size:15px;font-weight:700;color:#1a2230;letter-spacing:.06em;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding-top:12px;
+}
+.sb-task{
+  font-size:12px;letter-spacing:.03em;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-variant-numeric:tabular-nums;
+  padding-top:12px;
+  padding:4px 10px;border-radius:7px;
+  background:rgba(43,109,224,.08);
+  border:1px solid rgba(43,109,224,.16);
+  color:#2b6de0;font-weight:650;
+}
+
+.vol-btn{
+  position:absolute;top:70px;right:14px;z-index:30;
+  width:30px;height:30px;border-radius:50%;
+  border:1px solid #c8d0dc;background:rgba(255,255,255,.85);
+  color:#7b8594;cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(60,80,110,.1);
+}
+.vol-btn svg{width:14px;height:14px;display:block}
+
+.balcony{
+  flex-shrink:0;height:320px;position:relative;
+  overflow:hidden;
+  background:linear-gradient(180deg,#c8dae8 0%,#d8e4ee 55%,#b8c8d8 100%);
+}
+.balcony-svg{display:block;width:100%;height:100%}
+
+.slot-hit{cursor:pointer;transition:fill .2s}
+.slot-hit:hover{fill:rgba(43,109,224,.06)}
+.hung-cloth{cursor:pointer}
+
+.system-msg{
+  position:absolute;left:50%;top:70px;
+  transform:translate(-50%,-10px);
+  padding:10px 20px;border-radius:10px;
+  background:rgba(255,255,255,.96);
+  border:1px solid #c8d4e0;
+  box-shadow:0 6px 20px -6px rgba(40,60,90,.2);
+  font-size:12.5px;font-weight:650;color:#1a2230;
+  letter-spacing:.03em;
+  opacity:0;pointer-events:none;
+  transition:opacity .35s,transform .35s;
+  white-space:nowrap;
+  z-index:15;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.system-msg.show{opacity:1;transform:translate(-50%,0)}
+.system-msg.glitch{color:#c0504a;border-color:#e8b8b0}
+.system-msg.count{
+  top:auto;bottom:16px;
+  background:rgba(30,40,55,.92);
+  color:#e8eef6;border-color:rgba(255,255,255,.1);
+}
+
+.basket{
+  flex:1;min-height:0;position:relative;
+  background:linear-gradient(180deg,#e4ebf3,#d8e0ea);
+  padding:16px 18px 12px;
+  display:flex;flex-direction:column;
+}
+.basket-title{
+  flex-shrink:0;
+  font-size:11px;font-weight:700;color:#8a94a6;
+  letter-spacing:.14em;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.basket-list{
+  flex:1;min-height:0;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  flex-wrap:wrap;
+}
+
+.basket-item{
+  width:96px;height:96px;
+  background:#ffffff;border-radius:12px;
+  border:2px solid #c8d4e0;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:transform .25s,border-color .25s,box-shadow .25s;
+  position:relative;
+  box-shadow:0 2px 6px rgba(60,80,110,.08);
+  padding:6px;
+}
+.basket-item svg{display:block;width:100%;height:100%}
+.basket-item:hover{border-color:#8aa4c8}
+.basket-item.selected{
+  border-color:#3d7ef0;
+  transform:translateY(-8px);
+  box-shadow:0 10px 24px -8px rgba(43,109,224,.45);
+}
+.basket-item .item-id{
+  position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);
+  font-size:9px;color:#8a94a6;letter-spacing:.04em;
+  font-family:ui-monospace,monospace;
+  white-space:nowrap;
+  pointer-events:none;
+}
+
+.next-btn{
+  flex-shrink:0;
+  margin:0 18px 26px;
+  padding:15px 20px;border-radius:12px;border:none;
+  background:linear-gradient(180deg,#3d7ef0,#2b6de0);
+  color:#fff;font:inherit;font-size:15px;font-weight:650;
+  letter-spacing:.06em;cursor:pointer;
+  box-shadow:0 4px 14px -3px rgba(43,109,224,.5),inset 0 1px 0 rgba(255,255,255,.2);
+  opacity:0;pointer-events:none;
+  transition:opacity .35s,transform .1s;
+}
+.next-btn.show{opacity:1;pointer-events:auto}
+.next-btn:active{transform:scale(.98)}
+
+.modal{
+  position:absolute;inset:0;z-index:80;
+  background:rgba(10,15,25,.62);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;
+  transition:opacity .3s,visibility .3s;
+}
+.modal.open{opacity:1;visibility:visible}
+.modal-card{
+  width:80%;max-width:300px;
+  background:#ffffff;border-radius:16px;
+  padding:22px 20px 18px;
+  box-shadow:0 20px 50px -12px rgba(0,0,0,.55);
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  transform:translateY(12px);transition:transform .3s;
+  position:relative;
+}
+.modal.open .modal-card{transform:none}
+.modal-svg{
+  width:170px;height:170px;
+  display:flex;align-items:center;justify-content:center;
+  background:#f4f7fb;border-radius:12px;
+  border:1px solid #e2e8f0;
+  padding:10px;
+}
+.modal-svg svg{display:block;width:100%;height:100%}
+.modal-name{
+  font-size:16px;font-weight:700;color:#1a2230;letter-spacing:.02em;
+}
+.modal-tag{
+  font-size:11px;color:#5a6474;letter-spacing:.04em;
+  font-family:ui-monospace,monospace;
+  padding:3px 10px;border-radius:6px;
+  background:#f0f4f9;border:1px solid #dde4ed;
+}
+.modal-tag.glitch{
+  color:#c0504a;background:#faeaea;border-color:#e8b8b0;
+  letter-spacing:.18em;
+  animation:glitchShake .5s ease-in-out infinite;
+}
+@keyframes glitchShake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-1.5px)}
+  75%{transform:translateX(1.5px)}
+}
+.modal-detail{
+  font-size:11.5px;color:#7b8594;line-height:1.5;
+  text-align:center;letter-spacing:.02em;
+  padding:0 4px;
+}
+.modal-close{
+  margin-top:4px;
+  padding:10px 28px;border-radius:9px;border:none;
+  background:#2b6de0;color:#fff;
+  font:inherit;font-size:13px;font-weight:650;
+  letter-spacing:.05em;cursor:pointer;
+}
+.modal-close:active{background:#2054b8}
+
+.dim{
+  position:absolute;inset:0;z-index:90;
+  background:#050608;opacity:0;pointer-events:none;
+  transition:opacity 2.4s ease;
+}
+.dim.on{opacity:1}
+
+.final{
+  position:absolute;inset:0;z-index:95;
+  display:flex;align-items:center;justify-content:center;
+  font-size:48px;
+  font-weight:600;
+  color:#ffffff;
+  letter-spacing:.06em;
+  opacity:0;transition:opacity 3s ease;
+  pointer-events:none;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  text-shadow:0 2px 24px rgba(255,255,255,.28);
+}
+.final.on{opacity:1}
+
+.home-indicator{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:134px;height:5px;border-radius:3px;background:rgba(30,40,55,.22);
+  z-index:70;pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="phone">
+    <div class="side-btn volup"></div>
+    <div class="side-btn voldn"></div>
+    <div class="side-btn power"></div>
+
+    <div class="screen" id="screen">
+      <div class="island"></div>
+
+      <div class="statusbar">
+        <span class="sb-day" id="dayLabel">Day 1</span>
+        <span class="sb-task" id="taskLabel">今日晾晒 0 / 3</span>
+      </div>
+
+      <div class="balcony" id="balcony">
+        <svg class="balcony-svg" id="balconySvg" viewBox="0 0 390 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <rect width="390" height="320" fill="none"/>
+          <g opacity="0.35">
+            <rect x="0" y="130" width="80" height="120" fill="#8fa8c0"/>
+            <rect x="290" y="120" width="100" height="130" fill="#8fa8c0"/>
+            <rect x="80" y="150" width="60" height="100" fill="#a0b4c8"/>
+            <rect x="240" y="145" width="50" height="105" fill="#a0b4c8"/>
+          </g>
+          <rect width="390" height="200" fill="#d8e8f2" opacity="0.3"/>
+          <rect x="0" y="250" width="390" height="8" fill="#a8b8c8"/>
+          <rect x="0" y="258" width="390" height="62" fill="#b8c8d8" opacity="0.6"/>
+          <g stroke="#a8b8c8" stroke-width="2" opacity="0.55">
+            <line x1="30" y1="258" x2="30" y2="320"/>
+            <line x1="90" y1="258" x2="90" y2="320"/>
+            <line x1="150" y1="258" x2="150" y2="320"/>
+            <line x1="210" y1="258" x2="210" y2="320"/>
+            <line x1="270" y1="258" x2="270" y2="320"/>
+            <line x1="330" y1="258" x2="330" y2="320"/>
+          </g>
+          <line x1="20" y1="60" x2="370" y2="60" stroke="#8a9aa8" stroke-width="4" stroke-linecap="round"/>
+          <line x1="20" y1="60" x2="370" y2="60" stroke="#b8c8d8" stroke-width="1.5"/>
+          <rect x="18" y="46" width="6" height="22" fill="#8a9aa8" rx="1"/>
+          <rect x="366" y="46" width="6" height="22" fill="#8a9aa8" rx="1"/>
+          <g id="rackGroup"></g>
+          <g id="figureGroup"></g>
+        </svg>
+        <div class="system-msg" id="systemMsg"></div>
+      </div>
+
+      <div class="basket">
+        <div class="basket-title">今日衣物</div>
+        <div class="basket-list" id="basketList"></div>
+      </div>
+
+      <button class="next-btn" id="nextBtn">下一天</button>
+
+      <button class="vol-btn" id="volBtn" aria-label="音量">
+        <svg id="volIcon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 9 L4 15 L8 15 L13 19 L13 5 L8 9 Z" fill="currentColor"/>
+          <path d="M16.5 8.5 A5 5 0 0 1 16.5 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M19 6 A8.5 8.5 0 0 1 19 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="modal" id="modal">
+        <div class="modal-card">
+          <div class="modal-svg" id="modalSvg"></div>
+          <div class="modal-name" id="modalName"></div>
+          <div class="modal-tag" id="modalTag"></div>
+          <div class="modal-detail" id="modalDetail"></div>
+          <button class="modal-close" id="modalClose">关闭</button>
+        </div>
+      </div>
+
+      <div class="dim" id="dim"></div>
+      <div class="final" id="final">晒被子</div>
+      <div class="home-indicator"></div>
+
+    </div>
+  </div>
+  <div class="caption">模拟界面 · 纯属虚构</div>
+</div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+
+/* ============ 自适应缩放 ============ */
+var stageEl = $('stage');
+function fitStage() {
+  stageEl.style.transform = 'scale(1)';
+  var w = stageEl.offsetWidth, h = stageEl.offsetHeight;
+  var s = Math.min((window.innerWidth - 24) / w, (window.innerHeight - 24) / h, 1);
+  if (!isFinite(s) || s <= 0) s = 1;
+  stageEl.style.transform = 'scale(' + s.toFixed(4) + ')';
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', function () { setTimeout(fitStage, 120); });
+
+/* ============ 状态 ============ */
+var G = {
+  audioOn: true,
+  currentDay: 0,
+  selectedIndex: -1,
+  slots: [null, null, null, null, null, null],
+  hungCount: 0,
+  dayComplete: false,
+  finalTriggered: false,
+  observed: {},
+  observingSlot: -1,
+  observingCloth: null
+};
+
+var SLOT_X = [42, 101, 160, 219, 278, 337];
+var SLOT_Y = 60;
+
+/* ============ 五天数据 ============ */
+var DAYS = [
+  {
+    label: 'Day 1',
+    items: [
+      { id: 'T-01', name: '白色T恤', type: 'tshirt',
+        color: '#f2f2f0', dark: '#d0d0cc', light: '#ffffff' },
+      { id: 'T-02', name: '蓝色牛仔裤', type: 'jeans',
+        color: '#4a6a92', dark: '#2a3e58', light: '#6a8ab2' },
+      { id: 'T-03', name: '灰色毛巾', type: 'towel',
+        color: '#a0a0a0', dark: '#707070', light: '#c0c0c0' }
+    ],
+    autoAdds: [],
+    systemSay: '今日晾晒完成：3 件'
+  },
+  {
+    label: 'Day 2',
+    items: [
+      { id: 'T-04', name: '灰色连帽衫', type: 'hoodie',
+        color: '#7a7a7a', dark: '#4a4a4a', light: '#a0a0a0' },
+      { id: 'T-05', name: '黑色长裤', type: 'pants',
+        color: '#2a2a2e', dark: '#121216', light: '#4a4a4e' },
+      { id: 'T-06', name: '白色衬衫', type: 'shirt',
+        color: '#f5f5f3', dark: '#d8d8d4', light: '#ffffff' }
+    ],
+    autoAdds: [
+      { id: '??-??', name: '??', type: 'robe',
+        color: '#1a1a1e', dark: '#000000', light: '#2a2a2e',
+        glitch: true, detail: '帽内空间大于面料厚度。',
+        modalChange: 'flipHood' }
+    ],
+    systemSay: '今日晾晒完成：3 件'
+  },
+  {
+    label: 'Day 3',
+    items: [
+      { id: 'T-07', name: '红色连衣裙', type: 'dress',
+        color: '#b84040', dark: '#8a2020', light: '#d86060' },
+      { id: 'T-08', name: '蓝色外套', type: 'jacket',
+        color: '#4a6a92', dark: '#2a3e58', light: '#6a8ab2' },
+      { id: 'T-09', name: '米色床单', type: 'sheet',
+        color: '#e8e0d0', dark: '#c8c0b0', light: '#f8f0e0' }
+    ],
+    autoAdds: [
+      { id: '??-??', name: '??', type: 'robe',
+        color: '#1a1a1e', dark: '#000000', light: '#2a2a2e',
+        glitch: true, detail: '帽内空间大于面料厚度。',
+        modalChange: 'flipHood' },
+      { id: '??-??', name: '??', type: 'smallCoat',
+        color: '#3a3a3e', dark: '#18181c', light: '#5a5a5e',
+        glitch: true, detail: '袖长超出尺码表 12cm。该物品正在观察。',
+        modalChange: 'raiseArms' }
+    ],
+    systemSay: '今日晾晒完成：3 件'
+  },
+  {
+    label: 'Day 4',
+    items: [
+      { id: 'T-10', name: '黑色长袍', type: 'robe',
+        color: '#1a1a1e', dark: '#08080c', light: '#2a2a2e' },
+      { id: 'T-11', name: '灰色卫衣', type: 'sweatshirt',
+        color: '#808080', dark: '#505050', light: '#a0a0a0' },
+      { id: 'T-12', name: '白色短袖', type: 'tshirt',
+        color: '#f5f5f5', dark: '#d8d8d8', light: '#ffffff' }
+    ],
+    autoAdds: [
+      { id: '??-??', name: '??', type: 'robe',
+        color: '#1a1a1e', dark: '#000000', light: '#2a2a2e',
+        glitch: true, detail: '帽内空间大于面料厚度。',
+        modalChange: 'flipHood' },
+      { id: '??-??', name: '??', type: 'smallCoat',
+        color: '#3a3a3e', dark: '#18181c', light: '#5a5a5e',
+        glitch: true, detail: '袖长超出尺码表 12cm。该物品正在观察。',
+        modalChange: 'raiseArms' },
+      { id: '??-??', name: '??', type: 'figure',
+        color: '#0a0a0e', dark: '#000000', light: '#1a1a1e',
+        glitch: true, isFigure: true,
+        detail: '该物品不在衣物分类中。眼部特征：闭合。',
+        modalChange: 'openEyes' }
+    ],
+    systemSay: '今日晾晒完成：3 件'
+  },
+  {
+    label: 'Day 5',
+    items: [
+      { id: '??-??', name: '??', type: 'blanket',
+        color: '#f0ebe0', dark: '#c8c0b0', light: '#ffffff',
+        glitch: true, isBlanket: true,
+        detail: '该物品不在衣物分类中。' }
+    ],
+    autoAdds: [],
+    systemSay: '今日晾晒完成：1 件',
+    final: true
+  }
+];
+
+/* ============ 衣服 SVG（修复尺寸） ============ */
+function clothSVG(cloth, opts) {
+  opts = opts || {};
+  var uid = 'c' + Math.random().toString(36).slice(2, 9);
+  var c = cloth.color || '#f0f0f0';
+  var d = cloth.dark || '#c8c8c8';
+  var l = cloth.light || '#ffffff';
+  var type = cloth.type;
+
+  var defs = '<defs>' +
+    '<linearGradient id="' + uid + '-g" x1="0" y1="0" x2="0.35" y2="1">' +
+      '<stop offset="0" stop-color="' + l + '"/>' +
+      '<stop offset="0.45" stop-color="' + c + '"/>' +
+      '<stop offset="1" stop-color="' + d + '"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="' + uid + '-g2" x1="0" y1="0" x2="1" y2="0.6">' +
+      '<stop offset="0" stop-color="' + d + '"/>' +
+      '<stop offset="0.5" stop-color="' + c + '"/>' +
+      '<stop offset="1" stop-color="' + d + '"/>' +
+    '</linearGradient>' +
+    '<filter id="' + uid + '-f" x="0" y="0" width="100%" height="100%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="7"/>' +
+      '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0"/>' +
+      '<feComposite in2="SourceGraphic" operator="in"/>' +
+      '<feBlend in="SourceGraphic" mode="multiply"/>' +
+    '</filter>' +
+  '</defs>';
+
+  var body = '';
+  var g = 'url(#' + uid + '-g)';
+  var g2 = 'url(#' + uid + '-g2)';
+  var stroke = 'rgba(40,40,40,.35)';
+
+  switch (type) {
+    case 'tshirt':
+      body =
+        '<path d="M 30 14 Q 50 8 70 14 L 82 22 L 79 34 L 72 30 L 72 88 Q 50 92 28 88 L 28 30 L 21 34 L 18 22 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<path d="M 38 14 Q 50 21 62 14 Q 50 25 38 14 Z" fill="' + d + '" opacity="0.75"/>' +
+        '<ellipse cx="50" cy="14" rx="11" ry="3.2" fill="' + d + '" opacity="0.55"/>' +
+        '<path d="M 38 13 Q 50 9 62 13" fill="none" stroke="' + l + '" stroke-width="0.7" opacity="0.7"/>' +
+        '<path d="M 30 15 Q 33 24 28 30" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.55"/>' +
+        '<path d="M 70 15 Q 67 24 72 30" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.55"/>' +
+        '<path d="M 35 46 Q 38 68 34 84" fill="none" stroke="' + d + '" stroke-width="1" opacity="0.35"/>' +
+        '<path d="M 65 46 Q 62 68 66 84" fill="none" stroke="' + d + '" stroke-width="1" opacity="0.35"/>' +
+        '<path d="M 50 50 Q 52 70 50 86" fill="none" stroke="' + l + '" stroke-width="0.7" opacity="0.5"/>' +
+        '<path d="M 28 88 Q 50 92 72 88" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.7"/>';
+      break;
+    case 'jeans':
+      body =
+        '<path d="M 30 12 L 70 12 L 70 20 L 30 20 Z" fill="' + d + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<line x1="50" y1="12" x2="50" y2="24" stroke="' + d + '" stroke-width="0.8" opacity="0.7"/>' +
+        '<path d="M 30 20 L 48 20 L 48 92 L 30 92 L 30 20 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 52 20 L 70 20 L 70 92 L 52 92 L 52 20 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 48 20 Q 50 40 50 46 Q 50 40 52 20" fill="' + d + '" opacity="0.5"/>' +
+        '<path d="M 34 36 Q 38 56 36 76" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.4"/>' +
+        '<path d="M 66 36 Q 62 56 64 76" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.4"/>' +
+        '<path d="M 30 26 Q 38 28 40 34" fill="none" stroke="' + l + '" stroke-width="0.4" opacity="0.5"/>' +
+        '<path d="M 70 26 Q 62 28 60 34" fill="none" stroke="' + l + '" stroke-width="0.4" opacity="0.5"/>';
+      break;
+    case 'towel':
+      body =
+        '<rect x="20" y="10" width="60" height="80" rx="2" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5"/>' +
+        '<rect x="20" y="10" width="60" height="80" rx="2" fill="none" stroke="' + l + '" stroke-width="0.6" opacity="0.4" stroke-dasharray="1.5 1.5"/>' +
+        '<g stroke="' + d + '" stroke-width="0.4" opacity="0.35"><line x1="24" y1="30" x2="76" y2="30"/><line x1="24" y1="48" x2="76" y2="48"/><line x1="24" y1="66" x2="76" y2="66"/></g>' +
+        '<path d="M 20 86 Q 50 88 80 86" fill="none" stroke="' + d + '" stroke-width="1" opacity="0.6"/>';
+      break;
+    case 'hoodie':
+      body =
+        '<path d="M 34 12 Q 50 -2 66 12 Q 70 18 68 24 Q 50 18 32 24 Q 30 18 34 12 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 38 18 Q 50 24 62 18 Q 50 22 38 18 Z" fill="' + d + '" opacity="0.7"/>' +
+        '<path d="M 32 24 Q 50 16 68 24 L 82 32 L 80 44 L 72 40 L 72 88 Q 50 92 28 88 L 28 40 L 20 44 L 18 32 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<path d="M 44 28 L 42 44" fill="none" stroke="' + l + '" stroke-width="1" opacity="0.7"/>' +
+        '<path d="M 56 28 L 58 44" fill="none" stroke="' + l + '" stroke-width="1" opacity="0.7"/>' +
+        '<path d="M 36 60 Q 50 62 64 60 L 64 76 Q 50 78 36 76 Z" fill="' + d + '" opacity="0.35"/>' +
+        '<path d="M 32 50 Q 34 68 32 84" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.35"/>' +
+        '<path d="M 68 50 Q 66 68 68 84" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.35"/>' +
+        '<path d="M 28 88 Q 50 92 72 88" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.65"/>';
+      break;
+    case 'pants':
+      body =
+        '<path d="M 30 12 L 70 12 L 70 20 L 30 20 Z" fill="' + d + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<line x1="50" y1="12" x2="50" y2="24" stroke="' + d + '" stroke-width="0.8" opacity="0.7"/>' +
+        '<path d="M 30 20 L 48 20 L 48 92 L 30 92 L 30 20 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 52 20 L 70 20 L 70 92 L 52 92 L 52 20 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 34 36 Q 38 56 36 76" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.4"/>' +
+        '<path d="M 66 36 Q 62 56 64 76" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.4"/>';
+      break;
+    case 'shirt':
+      body =
+        '<path d="M 30 14 Q 50 8 70 14 L 82 22 L 79 34 L 72 30 L 72 88 Q 50 92 28 88 L 28 30 L 21 34 L 18 22 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<path d="M 40 12 L 50 22 L 44 20 Z" fill="' + d + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 60 12 L 50 22 L 56 20 Z" fill="' + d + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<line x1="50" y1="22" x2="50" y2="86" stroke="' + d + '" stroke-width="0.6" opacity="0.5"/>' +
+        '<circle cx="50" cy="34" r="1.2" fill="' + d + '"/>' +
+        '<circle cx="50" cy="48" r="1.2" fill="' + d + '"/>' +
+        '<circle cx="50" cy="62" r="1.2" fill="' + d + '"/>' +
+        '<circle cx="50" cy="76" r="1.2" fill="' + d + '"/>' +
+        '<path d="M 32 44 Q 35 62 33 82" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.35"/>' +
+        '<path d="M 68 44 Q 65 62 67 82" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.35"/>';
+      break;
+    case 'dress':
+      body =
+        '<path d="M 32 14 Q 50 8 68 14 L 76 24 L 72 32 L 66 28 L 66 50 L 34 50 L 34 28 L 28 32 L 24 24 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<ellipse cx="50" cy="14" rx="9" ry="3" fill="' + d + '" opacity="0.6"/>' +
+        '<path d="M 34 50 L 66 50 L 82 92 L 18 92 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<path d="M 34 50 Q 50 54 66 50" fill="none" stroke="' + d + '" stroke-width="1" opacity="0.7"/>' +
+        '<path d="M 40 52 L 32 92" fill="none" stroke="' + d + '" stroke-width="0.6" opacity="0.4"/>' +
+        '<path d="M 60 52 L 68 92" fill="none" stroke="' + d + '" stroke-width="0.6" opacity="0.4"/>' +
+        '<path d="M 50 52 L 50 92" fill="none" stroke="' + d + '" stroke-width="0.5" opacity="0.3"/>';
+      break;
+    case 'jacket':
+      body =
+        '<path d="M 30 14 Q 50 8 70 14 L 82 22 L 79 34 L 72 30 L 72 88 Q 50 92 28 88 L 28 30 L 21 34 L 18 22 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<line x1="50" y1="14" x2="50" y2="88" stroke="' + d + '" stroke-width="1" opacity="0.8"/>' +
+        '<g stroke="' + l + '" stroke-width="0.3" opacity="0.6"><line x1="49" y1="16" x2="49" y2="86"/><line x1="51" y1="16" x2="51" y2="86"/></g>' +
+        '<path d="M 32 56 L 44 56 L 44 72 L 32 72 Z" fill="none" stroke="' + d + '" stroke-width="0.6" opacity="0.6"/>' +
+        '<path d="M 56 56 L 68 56 L 68 72 L 56 72 Z" fill="none" stroke="' + d + '" stroke-width="0.6" opacity="0.6"/>' +
+        '<path d="M 35 44 Q 38 60 36 82" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.35"/>' +
+        '<path d="M 65 44 Q 62 60 64 82" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.35"/>';
+      break;
+    case 'sheet':
+      body =
+        '<rect x="14" y="10" width="72" height="80" rx="1.5" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5"/>' +
+        '<path d="M 20 20 Q 50 26 80 20" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.45"/>' +
+        '<path d="M 18 40 Q 50 46 82 40" fill="none" stroke="' + d + '" stroke-width="1" opacity="0.35"/>' +
+        '<path d="M 22 60 Q 50 66 78 60" fill="none" stroke="' + d + '" stroke-width="1" opacity="0.35"/>' +
+        '<path d="M 20 78 Q 50 84 80 78" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.45"/>' +
+        '<rect x="16" y="12" width="68" height="76" rx="1" fill="none" stroke="' + l + '" stroke-width="0.4" opacity="0.6" stroke-dasharray="2 2"/>';
+      break;
+    case 'sweatshirt':
+      body =
+        '<path d="M 30 14 Q 50 8 70 14 L 82 22 L 79 34 L 72 30 L 72 88 Q 50 92 28 88 L 28 30 L 21 34 L 18 22 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<ellipse cx="50" cy="14" rx="10" ry="3.2" fill="' + d + '" opacity="0.65"/>' +
+        '<path d="M 40 12 Q 50 16 60 12" fill="none" stroke="' + l + '" stroke-width="0.6" opacity="0.6"/>' +
+        '<path d="M 36 60 Q 50 62 64 60 L 64 74 Q 50 76 36 74 Z" fill="' + d + '" opacity="0.3"/>' +
+        '<path d="M 33 46 Q 36 64 34 82" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.35"/>' +
+        '<path d="M 67 46 Q 64 64 66 82" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.35"/>' +
+        '<path d="M 28 88 Q 50 92 72 88" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.6"/>';
+      break;
+    case 'robe':
+      body =
+        '<g' + (cloth.hoodFlipped ? ' transform="translate(0,100) scale(1,-1)"' : '') + '>' +
+        '<path d="M 32 10 Q 50 -6 68 10 Q 72 18 70 26 Q 50 18 30 26 Q 28 18 32 10 Z" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.4"/>' +
+        '<path d="M 38 16 Q 50 20 62 16 Q 50 22 38 16 Z" fill="' + d + '" opacity="0.85"/>' +
+        '<ellipse cx="50" cy="18" rx="9" ry="4" fill="#000" opacity="0.9"/>' +
+        '</g>' +
+        '<path d="M 32 26 Q 50 18 68 26 L 80 36 L 78 50 L 72 44 L 74 96 Q 50 100 26 96 L 28 44 L 22 50 L 20 36 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<path d="M 38 44 Q 42 70 36 94" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.5"/>' +
+        '<path d="M 62 44 Q 58 70 64 94" fill="none" stroke="' + d + '" stroke-width="1.2" opacity="0.5"/>' +
+        '<path d="M 50 46 L 50 96" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.4"/>' +
+        '<path d="M 24 96 Q 50 100 76 96" fill="none" stroke="' + d + '" stroke-width="1.6" opacity="0.7"/>';
+      break;
+    case 'smallCoat':
+      var armL = cloth.armsRaised
+        ? 'M 22 22 L 8 32 L 6 6 L 14 4 L 20 30 L 22 30 Z'
+        : 'M 22 22 L 12 28 L 8 76 L 16 78 L 20 38 L 22 30 Z';
+      var armR = cloth.armsRaised
+        ? 'M 78 22 L 92 32 L 94 6 L 86 4 L 80 30 L 78 30 Z'
+        : 'M 78 22 L 88 28 L 92 76 L 84 78 L 80 38 L 78 30 Z';
+      body =
+        '<path d="M 30 14 Q 50 8 70 14 L 78 22 L 76 32 L 70 28 L 70 86 Q 50 90 30 86 L 30 28 L 24 32 L 22 22 Z" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5" stroke-linejoin="round"/>' +
+        '<path d="' + armL + '" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.5"/>' +
+        '<path d="' + armR + '" fill="' + g2 + '" stroke="' + stroke + '" stroke-width="0.5"/>' +
+        '<line x1="50" y1="14" x2="50" y2="86" stroke="' + d + '" stroke-width="1" opacity="0.7"/>' +
+        '<path d="M 36 44 Q 40 64 36 82" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.4"/>' +
+        '<path d="M 64 44 Q 60 64 64 82" fill="none" stroke="' + d + '" stroke-width="0.9" opacity="0.4"/>';
+      break;
+    case 'figure':
+      var eyeLine = cloth.eyesOpen
+        ? '<line x1="44" y1="17" x2="56" y2="17" stroke="#ffffff" stroke-width="1.4" opacity="0.92"/>'
+        : '';
+      body =
+        '<ellipse cx="50" cy="18" rx="13" ry="15" fill="' + g + '" opacity="0.95"/>' +
+        '<ellipse cx="50" cy="18" rx="13" ry="15" fill="none" stroke="' + d + '" stroke-width="0.4" opacity="0.5"/>' +
+        eyeLine +
+        '<path d="M 30 34 Q 50 26 70 34 L 76 80 L 66 96 L 58 80 L 50 60 L 42 80 L 34 96 L 24 80 Z" fill="' + g + '" stroke="' + d + '" stroke-width="0.4" opacity="0.95"/>' +
+        '<path d="M 30 34 Q 26 62 22 88" fill="none" stroke="' + d + '" stroke-width="3.5" opacity="0.9" stroke-linecap="round"/>' +
+        '<path d="M 70 34 Q 74 62 78 88" fill="none" stroke="' + d + '" stroke-width="3.5" opacity="0.9" stroke-linecap="round"/>' +
+        '<ellipse cx="50" cy="22" rx="8" ry="9" fill="' + d + '" opacity="0.35"/>';
+      break;
+    case 'blanket':
+      body =
+        '<rect x="18" y="20" width="64" height="60" rx="2" fill="' + g + '" stroke="' + stroke + '" stroke-width="0.5"/>' +
+        '<path d="M 18 32 Q 50 36 82 32" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.4"/>' +
+        '<path d="M 18 48 Q 50 52 82 48" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.4"/>' +
+        '<path d="M 18 64 Q 50 68 82 64" fill="none" stroke="' + d + '" stroke-width="0.8" opacity="0.4"/>' +
+        '<rect x="20" y="22" width="60" height="56" rx="1.5" fill="none" stroke="' + l + '" stroke-width="0.5" opacity="0.55" stroke-dasharray="2 2"/>' +
+        '<ellipse cx="50" cy="50" rx="14" ry="10" fill="' + d + '" opacity="0.15"/>';
+      break;
+    default:
+      body = '<rect x="20" y="20" width="60" height="60" fill="' + g + '"/>';
+  }
+
+  /* 修复关键：添加 width="100" height="100" */
+  return '<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" ' +
+    (opts.opacity !== undefined ? 'opacity="' + opts.opacity + '"' : '') +
+    '>' + defs + '<g filter="url(#' + uid + '-f)">' + body + '</g></svg>';
+}
+
+/* ============ 音频 ============ */
+var actx = null, master = null;
+var ambSrc = null, ambGain = null;
+var humOsc = null, humGain = null;
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { actx = new AC(); } catch (e) { actx = null; return; }
+
+  master = actx.createGain();
+  master.gain.value = G.audioOn ? 0.5 : 0.0001;
+  master.connect(actx.destination);
+
+  var sr = actx.sampleRate, len = Math.floor(sr * 3);
+  var buf = actx.createBuffer(1, len, sr);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
+  ambSrc = actx.createBufferSource();
+  ambSrc.buffer = buf; ambSrc.loop = true;
+  var lp = actx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 800;
+  ambGain = actx.createGain();
+  ambGain.gain.value = 0.012;
+  ambSrc.connect(lp); lp.connect(ambGain); ambGain.connect(master);
+  ambSrc.start();
+
+  humOsc = actx.createOscillator();
+  humOsc.type = 'sine';
+  humOsc.frequency.value = 52;
+  humGain = actx.createGain();
+  humGain.gain.value = 0.02;
+  humOsc.connect(humGain); humGain.connect(master);
+  humOsc.start();
+}
+
+function setMaster(on) {
+  if (!master || !actx) return;
+  var t = actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value, t);
+  master.gain.linearRampToValueAtTime(on ? 0.5 : 0.0001, t + 0.08);
+}
+
+function tone(freq, dur, vol, type, delay, sweepTo) {
+  if (!actx || !G.audioOn) return;
+  var t = actx.currentTime + (delay || 0);
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (sweepTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, sweepTo), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + dur + 0.06);
+}
+
+function sfxHang() { tone(1400, 0.07, 0.04, 'sine'); tone(2100, 0.04, 0.022, 'sine', 0.02); }
+function sfxComplete() { tone(784, 0.12, 0.04, 'sine'); tone(1175, 0.2, 0.035, 'sine', 0.11); }
+function sfxAuto() {
+  if (!actx || !G.audioOn) return;
+  var sr = actx.sampleRate, n = Math.floor(sr * 0.6);
+  var buf = actx.createBuffer(1, n, sr);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < n; i++) {
+    var env = Math.sin(Math.PI * i / n);
+    d[i] = (Math.random() * 2 - 1) * env * 0.5;
+  }
+  var src = actx.createBufferSource(); src.buffer = buf;
+  var g = actx.createGain(); g.gain.value = 0.05;
+  var bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+  bp.frequency.value = 900; bp.Q.value = 1.5;
+  src.connect(bp); bp.connect(g); g.connect(master);
+  src.start();
+}
+function sfxObserve() { tone(180, 0.4, 0.03, 'sine', 0, 90); }
+function sfxFinal() {
+  if (!actx || !G.audioOn) return;
+  tone(80, 3.0, 0.05, 'sine', 0, 42);
+  tone(120, 3.0, 0.035, 'sine', 0.2, 60);
+  if (ambGain) {
+    ambGain.gain.cancelScheduledValues(actx.currentTime);
+    ambGain.gain.setValueAtTime(ambGain.gain.value, actx.currentTime);
+    ambGain.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 2.5);
+  }
+  if (humGain) {
+    humGain.gain.cancelScheduledValues(actx.currentTime);
+    humGain.gain.setValueAtTime(humGain.gain.value, actx.currentTime);
+    humGain.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 2.5);
+  }
+}
+
+/* ============ 系统提示 ============ */
+var msgTimer = null;
+function showSystemMsg(text, glitch, cls) {
+  var el = $('systemMsg');
+  el.textContent = text;
+  el.classList.toggle('glitch', !!glitch);
+  el.classList.toggle('count', cls === 'count');
+  el.classList.add('show');
+  clearTimeout(msgTimer);
+  if (!glitch) {
+    msgTimer = setTimeout(function () { el.classList.remove('show'); }, 3200);
+  }
+}
+function hideSystemMsg() { $('systemMsg').classList.remove('show'); }
+
+function actualCount() {
+  return G.slots.filter(function (s) { return s; }).length;
+}
+
+/* ============ 衣架渲染 ============ */
+function renderRack() {
+  var group = $('rackGroup');
+  var html = '';
+  for (var i = 0; i < 6; i++) {
+    var x = SLOT_X[i];
+    var slot = G.slots[i];
+
+    html += '<g transform="translate(' + x + ',' + SLOT_Y + ')">';
+    html += '<path d="M0 0 L-2 -6 Q0 -12 2 -6 Z" fill="#7a8a98"/>';
+    html += '<path d="M-24 2 L0 -6 L24 2" fill="none" stroke="#7a8a98" stroke-width="2" stroke-linecap="round"/>';
+    html += '<line x1="-24" y1="2" x2="24" y2="2" stroke="#7a8a98" stroke-width="1.5"/>';
+
+    if (slot) {
+      var cloth = slot.cloth;
+      html += '<g class="hung-cloth" data-slot="' + i + '" style="cursor:pointer">';
+      /* 回到 0.45 缩放 + 严格居中：50*0.45=22.5 */
+      if (cloth.type === 'blanket') {
+        html += '<g class="blanket-inner" transform="translate(-22.5, 4) scale(0.45)">';
+        html += clothSVG(cloth, { opacity: 1 });
+        html += '</g>';
+      } else {
+        html += '<g transform="translate(-22.5, 4) scale(0.45)">';
+        html += clothSVG(cloth, { opacity: 1 });
+        html += '</g>';
+      }
+      html += '</g>';
+    } else {
+      html += '<rect class="slot-hit" data-slot="' + i + '" x="-24" y="4" width="48" height="70" fill="rgba(0,0,0,0)" rx="4"/>';
+      html += '<rect x="-22" y="8" width="44" height="62" rx="4" fill="none" stroke="#b8c8d8" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>';
+    }
+
+    html += '</g>';
+  }
+  group.innerHTML = html;
+
+  group.querySelectorAll('.slot-hit').forEach(function (el) {
+    el.onclick = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      onSlotClick(parseInt(el.getAttribute('data-slot'), 10));
+    };
+  });
+
+  group.querySelectorAll('.hung-cloth').forEach(function (el) {
+    el.onclick = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      var slotIdx = parseInt(el.getAttribute('data-slot'), 10);
+      var slot = G.slots[slotIdx];
+      if (slot) openModal(slot.cloth, slotIdx);
+    };
+  });
+}
+
+/* ============ 洗衣篮渲染 ============ */
+function renderBasket() {
+  var day = DAYS[G.currentDay];
+  var list = $('basketList');
+  list.innerHTML = '';
+
+  day.items.forEach(function (cloth, i) {
+    var item = document.createElement('div');
+    item.className = 'basket-item';
+    item.innerHTML = clothSVG(cloth) +
+      '<span class="item-id">' + cloth.id + '</span>';
+    item.dataset.index = i;
+    item.onclick = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      onBasketClick(i);
+    };
+    list.appendChild(item);
+  });
+}
+
+/* ============ 交互 ============ */
+function onBasketClick(index) {
+  if (G.dayComplete) return;
+  if (G.finalTriggered) return;
+  initAudio();
+
+  var day = DAYS[G.currentDay];
+  var cloth = day.items[index];
+  if (!cloth) return;
+
+  var items = document.querySelectorAll('.basket-item');
+  if (G.selectedIndex === index) {
+    G.selectedIndex = -1;
+    items.forEach(function (el) { el.classList.remove('selected'); });
+    return;
+  }
+  G.selectedIndex = index;
+  items.forEach(function (el, i) { el.classList.toggle('selected', i === index); });
+  tone(880, 0.03, 0.025, 'sine');
+}
+
+function onSlotClick(slotIndex) {
+  if (G.dayComplete) return;
+  if (G.finalTriggered) return;
+  if (G.selectedIndex < 0) { tone(440, 0.05, 0.02, 'sine'); return; }
+
+  initAudio();
+
+  var day = DAYS[G.currentDay];
+  var cloth = day.items[G.selectedIndex];
+  if (!cloth) return;
+  if (G.slots[slotIndex]) return;
+
+  G.slots[slotIndex] = { cloth: cloth, isAuto: false };
+  G.selectedIndex = -1;
+  G.hungCount++;
+
+  updateTaskLabel();
+  renderRack();
+  renderBasket();
+  sfxHang();
+  checkDayComplete();
+}
+
+function updateTaskLabel() {
+  var day = DAYS[G.currentDay];
+  var total = day.items.length;
+  $('taskLabel').textContent = '今日晾晒 ' + G.hungCount + ' / ' + total;
+}
+
+function checkDayComplete() {
+  var day = DAYS[G.currentDay];
+  var total = day.items.length;
+  if (G.hungCount < total) return;
+
+  G.dayComplete = true;
+
+  setTimeout(function () {
+    showSystemMsg(day.systemSay);
+    sfxComplete();
+
+    setTimeout(function () {
+      var actual = actualCount();
+      var reported = total;
+      if (actual > reported) {
+        showSystemMsg('检测到超出预期件数，已自动忽略。', true, 'count');
+      }
+    }, 1600);
+
+    if (day.autoAdds && day.autoAdds.length > 0) {
+      setTimeout(function () {
+        addAutoCloths(day.autoAdds);
+      }, 1000);
+    } else if (day.final) {
+      setTimeout(function () {
+        triggerFinal();
+      }, 800);
+    } else {
+      setTimeout(function () { showNextBtn(); }, 2200);
+    }
+  }, 500);
+}
+
+function addAutoCloths(cloths) {
+  var emptySlots = [];
+  for (var i = 0; i < G.slots.length; i++) {
+    if (!G.slots[i]) emptySlots.push(i);
+  }
+  if (emptySlots.length === 0) return;
+
+  cloths.forEach(function (cloth, idx) {
+    if (idx >= emptySlots.length) return;
+    var slotIdx = emptySlots[idx];
+    G.slots[slotIdx] = { cloth: cloth, isAuto: true };
+  });
+
+  renderRack();
+  sfxAuto();
+
+  setTimeout(function () {
+    if (G.dayComplete && !G.finalTriggered) {
+      showNextBtn();
+    }
+  }, 1500);
+}
+
+function showNextBtn() {
+  var btn = $('nextBtn');
+  btn.classList.add('show');
+  btn.onclick = function (e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    nextDay();
+  };
+}
+
+function nextDay() {
+  var btn = $('nextBtn');
+  btn.classList.remove('show');
+  hideSystemMsg();
+  G.currentDay++;
+  if (G.currentDay >= DAYS.length) {
+    G.currentDay = DAYS.length - 1;
+    return;
+  }
+  startDay(G.currentDay);
+}
+
+function startDay(dayIndex) {
+  G.currentDay = dayIndex;
+  G.selectedIndex = -1;
+  G.slots = [null, null, null, null, null, null];
+  G.hungCount = 0;
+  G.dayComplete = false;
+  G.finalTriggered = false;
+  G.observed = {};
+  G.observingSlot = -1;
+  G.observingCloth = null;
+
+  var day = DAYS[dayIndex];
+  $('dayLabel').textContent = day.label;
+
+  var fg = $('figureGroup');
+  if (fg) fg.innerHTML = '';
+
+  updateTaskLabel();
+  renderRack();
+  renderBasket();
+  hideSystemMsg();
+
+  setTimeout(function () {
+    if (dayIndex > 0) {
+      showSystemMsg('今日晾晒指数：优');
+      setTimeout(function () { hideSystemMsg(); }, 2400);
+    }
+  }, 300);
+}
+
+/* ============ 放大观察 ============ */
+function openModal(cloth, slotIdx) {
+  initAudio();
+  $('modalSvg').innerHTML = clothSVG(cloth);
+  $('modalName').textContent = cloth.name || '??';
+  $('modalTag').textContent = cloth.id;
+  $('modalTag').classList.toggle('glitch', !!cloth.glitch);
+
+  var detailEl = $('modalDetail');
+  if (cloth.detail) {
+    detailEl.textContent = cloth.detail;
+    detailEl.style.display = 'block';
+  } else {
+    detailEl.textContent = '';
+    detailEl.style.display = 'none';
+  }
+
+  $('modal').classList.add('open');
+
+  if (cloth.glitch) sfxObserve();
+  else tone(660, 0.05, 0.025, 'sine');
+
+  G.observingSlot = slotIdx;
+  G.observingCloth = cloth;
+}
+
+$('modalClose').onclick = function (e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  $('modal').classList.remove('open');
+
+  var cloth = G.observingCloth;
+  var slotIdx = G.observingSlot;
+
+  if (cloth && cloth.modalChange && slotIdx >= 0) {
+    var key = G.currentDay + '-' + slotIdx;
+    if (!G.observed[key]) {
+      G.observed[key] = true;
+
+      setTimeout(function () {
+        if (cloth.modalChange === 'flipHood') {
+          cloth.hoodFlipped = !cloth.hoodFlipped;
+        } else if (cloth.modalChange === 'raiseArms') {
+          cloth.armsRaised = !cloth.armsRaised;
+        } else if (cloth.modalChange === 'openEyes') {
+          cloth.eyesOpen = true;
+        }
+        renderRack();
+        tone(220, 0.08, 0.035, 'sine', 0, 140);
+      }, 400);
+    }
+  }
+
+  G.observingSlot = -1;
+  G.observingCloth = null;
+};
+
+$('modal').onclick = function (e) {
+  if (e.target === $('modal')) {
+    $('modalClose').onclick(e);
+  }
+};
+
+/* ============ 被子平滑展开辅助 ============ */
+function animateBlanket(el, fromScale, toScale, fromX, toX, duration) {
+  var start = performance.now();
+  function step(now) {
+    var t = Math.min(1, (now - start) / duration);
+    var ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2) / 2;
+    var scale = fromScale + (toScale - fromScale) * ease;
+    var x = fromX + (toX - fromX) * ease;
+    el.setAttribute('transform', 'translate(' + x.toFixed(2) + ', 4) scale(' + scale.toFixed(3) + ')');
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ============ 最后一天：被子展开 + 所有人形化 ============ */
+function triggerFinal() {
+  if (G.finalTriggered) return;
+  G.finalTriggered = true;
+
+  sfxFinal();
+
+  /* 1. 2 秒后被子上浮展开：0.45 → 0.9 */
+  setTimeout(function () {
+    var blanketEl = document.querySelector('.blanket-inner');
+    if (blanketEl) {
+      animateBlanket(blanketEl, 0.45, 0.9, -22.5, -45, 2500);
+      tone(150, 1.2, 0.04, 'sine', 0, 60);
+    }
+  }, 2000);
+
+  /* 2. 5 秒后：所有 6 个位置都创建站立人形，衣物淡出 */
+  setTimeout(function () {
+    var fg = $('figureGroup');
+    fg.innerHTML = '';
+    var svgNS = 'http://www.w3.org/2000/svg';
+
+    for (var i = 0; i < SLOT_X.length; i++) {
+      var x = SLOT_X[i];
+      var y = SLOT_Y;
+
+      var g = document.createElementNS(svgNS, 'g');
+      g.setAttribute('transform', 'translate(' + x + ',' + (y + 40) + ')');
+      g.setAttribute('opacity', '0');
+      g.style.transition = 'opacity 2s ease';
+
+      var head = document.createElementNS(svgNS, 'ellipse');
+      head.setAttribute('cx', '0');
+      head.setAttribute('cy', '-30');
+      head.setAttribute('rx', '14');
+      head.setAttribute('ry', '17');
+      head.setAttribute('fill', '#0a0a0e');
+      g.appendChild(head);
+
+      var body = document.createElementNS(svgNS, 'path');
+      body.setAttribute('d', 'M-20 0 Q0 -10 20 0 L24 70 L16 130 L6 70 L0 50 L-6 70 L-16 130 L-24 70 Z');
+      body.setAttribute('fill', '#0a0a0e');
+      g.appendChild(body);
+
+      fg.appendChild(g);
+
+      (function(gg, idx) {
+        setTimeout(function () { gg.setAttribute('opacity', '1'); }, 200 + idx * 150);
+      })(g, i);
+    }
+
+    var rack = $('rackGroup');
+    rack.querySelectorAll('.hung-cloth').forEach(function (el) {
+      el.style.transition = 'opacity 1.5s ease';
+      el.style.opacity = '0';
+    });
+
+    tone(70, 3.5, 0.05, 'sine', 0, 38);
+    tone(110, 3.5, 0.035, 'sine', 0.15, 55);
+
+  }, 5000);
+
+  /* 3. 再 4 秒，黑屏 */
+  setTimeout(function () { $('dim').classList.add('on'); }, 9000);
+
+  /* 4. 再 3 秒，最终文字 */
+  setTimeout(function () { $('final').classList.add('on'); }, 12000);
+}
+
+/* ============ 音量 ============ */
+$('volBtn').onclick = function (e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  G.audioOn = !G.audioOn;
+  initAudio();
+  setMaster(G.audioOn);
+  $('volIcon').style.opacity = G.audioOn ? '1' : '.3';
+};
+
+/* ============ 拦截返回 ============ */
+try { history.pushState({ v: 1 }, '', location.href); } catch (e) {}
+window.addEventListener('popstate', function () {
+  try { history.pushState({ v: 1 }, '', location.href); } catch (e) {}
+});
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' || e.keyCode === 27) {
+    if ($('modal').classList.contains('open')) {
+      $('modalClose').onclick(e);
+      e.preventDefault();
+      return false;
+    }
+    e.preventDefault();
+    return false;
+  }
+}, true);
+
+/* ============ 启动 ============ */
+document.addEventListener('pointerdown', initAudio, { once: true });
+
+fitStage();
+setTimeout(fitStage, 60);
+setTimeout(fitStage, 300);
+
+startDay(0);
+
+})();
+</script>
+</body>
+</html>
