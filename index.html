@@ -1,325 +1,913 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>幸福小区记录报告</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
-<style>
-  body { background-color: #000; color: #d6d3d1; }
-  .horror-text { font-family: 'Courier New', Courier, monospace; }
-  @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-  .animate-marquee { animation: marquee 25s linear infinite; display: inline-block; padding-left: 100%; }
-  .expanded .animate-marquee { animation: none; white-space: normal; padding-left: 0; text-align: center; line-height: 1.6; display: block; }
-</style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>幸福小区记录报告</title>
+
+    <style>
+        /* ==========================================
+           全局重置与基础样式
+           ========================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #d6d3d1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* 档案风的等宽字体 */
+        .horror-text {
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* ==========================================
+           顶部警告与公告
+           ========================================== */
+        .warning-bar {
+            background-color: #450a0a;
+            border-bottom: 1px solid #7f1d1d;
+            padding: 8px 16px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #ef4444;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* 公告区域容器 */
+        .notice-container {
+            position: relative;
+            background-color: #1c1917;
+            border-bottom: 1px solid #292524;
+            z-index: 30;
+        }
+
+        /* 滚动条 */
+        .notice-ticker {
+            padding: 10px 16px;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background-color 0.2s;
+        }
+
+        .notice-ticker:hover {
+            background-color: #292524;
+        }
+
+        .notice-icon {
+            color: #ef4444;
+            font-size: 14px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .ticker-text {
+            white-space: nowrap;
+            font-size: 12px;
+            font-weight: bold;
+            color: #a8a29e;
+            letter-spacing: 1px;
+            animation: scroll-left 25s linear infinite;
+            padding-left: 100%;
+        }
+
+        @keyframes scroll-left {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* 便利贴面板（隐藏状态） */
+        .notice-paper {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 500px;
+            background-color: #1c1917;
+            border: 1px solid #44403c;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            padding: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+            font-size: 13px;
+            line-height: 1.6;
+            color: #d6d3d1;
+            z-index: 40;
+        }
+
+        /* 便利贴展开状态 */
+        .notice-paper.show {
+            display: block;
+            animation: dropDown 0.2s ease-out;
+        }
+
+        @keyframes dropDown {
+            from { opacity: 0; transform: translate(-50%, -10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        /* ==========================================
+           顶部导航栏
+           ========================================== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            border-bottom: 1px solid #292524;
+            background-color: rgba(10, 10, 10, 0.9);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            height: 60px;
+        }
+
+        .header-spacer {
+            width: 40px;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #e7e5e4;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .search-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid #292524;
+            background: transparent;
+            color: #a8a29e;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        .search-btn:hover {
+            color: #ef4444;
+            background-color: #1c1917;
+        }
+
+        /* ==========================================
+           游戏列表网格
+           ========================================== */
+        main {
+            flex: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 24px 16px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 640px) {
+            .grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (min-width: 1024px) {
+            .grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (min-width: 1280px) {
+            .grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        /* 游戏卡片 */
+        .game-card {
+            background-color: #1c1917;
+            border: 1px solid #292524;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .game-card:hover {
+            border-color: #7f1d1d;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .card-img-box {
+            width: 100%;
+            height: 160px;
+            background-color: #0c0a09;
+            border-bottom: 1px solid #292524;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.7;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .game-card:hover .card-img {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+
+        .no-signal {
+            color: #44403c;
+            font-size: 32px;
+            letter-spacing: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            transition: color 0.3s;
+        }
+
+        .game-card:hover .no-signal {
+            color: #7f1d1d;
+        }
+
+        .card-tag {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: bold;
+            color: #ef4444;
+            border: 1px solid #7f1d1d;
+            border-radius: 4px;
+            letter-spacing: 1px;
+        }
+
+        .card-content {
+            padding: 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #d6d3d1;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+
+        .game-card:hover .card-title {
+            color: #ef4444;
+        }
+
+        .card-desc {
+            font-size: 12px;
+            color: #78716c;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            flex: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-footer {
+            padding-top: 12px;
+            border-top: 1px solid #292524;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: #57534e;
+            font-family: monospace;
+        }
+
+        .card-action {
+            font-size: 12px;
+            font-weight: bold;
+            color: #dc2626;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .game-card:hover .card-action {
+            opacity: 1;
+        }
+
+        /* 底部 */
+        footer {
+            border-top: 1px solid #292524;
+            padding: 24px;
+            text-align: center;
+            font-size: 10px;
+            color: #57534e;
+            letter-spacing: 2px;
+        }
+
+        /* ==========================================
+           弹窗与遮罩层
+           ========================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: #1c1917;
+            border: 1px solid #292524;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: fadeIn 0.2s ease-out;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            background-color: #0c0a09;
+            border-bottom: 1px solid #292524;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #dc2626;
+            letter-spacing: 2px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #78716c;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            color: #ef4444;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* ==========================================
+           表单与按钮
+           ========================================== */
+        .input-field {
+            width: 100%;
+            background: #0c0a09;
+            border: 1px solid #44403c;
+            padding: 12px;
+            font-size: 14px;
+            color: #d6d3d1;
+            border-radius: 6px;
+            outline: none;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: #dc2626;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: #991b1b;
+            border: 1px solid #7f1d1d;
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: #dc2626;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ==========================================
+           列表项
+           ========================================== */
+        .list-item {
+            padding: 12px 16px;
+            border: 1px solid #292524;
+            background: #1c1917;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .list-item:hover {
+            border-color: #7f1d1d;
+            background: #292524;
+        }
+
+        .list-item-title {
+            font-weight: bold;
+            color: #e7e5e4;
+            font-size: 14px;
+        }
+
+        .list-item-desc {
+            font-size: 12px;
+            color: #78716c;
+            margin-top: 4px;
+        }
+
+        /* ==========================================
+           管理员控制台面板
+           ========================================== */
+        .admin-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: #0a0a0a;
+            display: none;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .admin-panel.active {
+            display: flex;
+        }
+
+        .admin-header {
+            border-bottom: 1px solid #292524;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #292524;
+        }
+
+        .admin-tab {
+            background: none;
+            border: none;
+            color: #78716c;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 8px 0;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .admin-tab:hover {
+            color: #d6d3d1;
+        }
+
+        .admin-tab.active {
+            color: #ef4444;
+            border-bottom-color: #ef4444;
+        }
+
+        .admin-section {
+            display: none;
+        }
+
+        .admin-section.active {
+            display: block;
+            animation: fadeIn 0.2s;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: #a8a29e;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        /* ==========================================
+           源码编辑器（纯黑高对比）
+           ========================================== */
+        .code-editor {
+            width: 100%;
+            height: 400px;
+            background: #000;
+            color: #22c55e;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            padding: 16px;
+            border: 1px solid #44403c;
+            border-radius: 6px;
+            outline: none;
+            resize: vertical;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow-x: auto;
+            line-height: 1.5;
+        }
+
+        /* ==========================================
+           游戏全屏 iframe 弹窗
+           ========================================== */
+        .game-iframe-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 110;
+            background: #000;
+            display: none;
+            flex-direction: column;
+        }
+
+        .game-iframe-modal.active {
+            display: flex;
+        }
+
+        .game-iframe-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #0c0a09;
+            border-bottom: 1px solid #292524;
+        }
+
+        .game-iframe-body {
+            flex: 1;
+            background: #0c0a09;
+            position: relative;
+        }
+
+        .game-iframe-body iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
 </head>
-<body class="min-h-screen">
-  
-  <!-- 兜底文字 -->
-  <div id="root" class="flex flex-col items-center justify-center h-screen text-stone-500">
-    <p class="text-lg">正在建立安全连接...</p>
-    <p class="text-xs text-red-500 mt-2">若长时间黑屏，请点右上角用浏览器打开</p>
-  </div>
 
-<script type="text/babel">
-const { useState, useEffect } = React;
-const ADMIN_PASSWORD = "325zjhsdsb";
-const WORKER_URL = "https://plain-mud-b55a.3511158918.workers.dev";
+<body>
 
-// 终极错误捕获，如果是白屏，直接把错误打在屏幕上
-window.onerror = function(msg) {
-  document.getElementById('root').innerHTML = `<div class="text-red-500 p-4 text-center mt-20"><h1 class="text-xl font-bold mb-2">网页发生严重错误</h1><p class="text-sm">${msg}</p></div>`;
-};
-
-function Modal({ title, onClose, children, width }) {
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4" onClick={onClose}>
-      <div className={"w-full overflow-hidden rounded-md border border-stone-800 bg-stone-950 shadow-2xl " + (width || "max-w-md")} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-stone-800 bg-black px-5 py-4">
-          <h3 className="text-lg font-bold horror-text tracking-widest text-red-600">[ {title} ]</h3>
-          <button onClick={onClose} className="text-stone-500 hover:text-red-500 text-xl">✕</button>
-        </div>
-        <div className="max-h-[85vh] overflow-y-auto px-5 py-4">{children}</div>
-      </div>
+    <!-- ==========================================
+         顶部警告与公告区
+         ========================================== -->
+    <div class="warning-bar">
+        ⚠️ 警告：幸福小区异常收容记录，非授权人员禁止访问
     </div>
-  );
-}
-
-function SearchModal({ games, onClose, onOpenGame, onLoginAdmin }) {
-  const [term, setTerm] = useState("");
-  const isPassword = term === ADMIN_PASSWORD;
-  const filtered = term && !isPassword ? games.filter(g => g.title.includes(term) || g.tag.includes(term)) : [];
-
-  return (
-    <Modal title="检索档案" onClose={onClose} width="max-w-lg">
-      <div className="space-y-4">
-        <input type="text" value={term} onChange={e => setTerm(e.target.value)} placeholder="输入关键词搜索..." className="w-full rounded border border-stone-700 bg-black px-4 py-3 text-sm text-stone-200 outline-none" autoFocus />
-        {isPassword && (
-          <div onClick={() => { onLoginAdmin(); onClose(); }} className="p-4 bg-red-950/40 border border-red-900 rounded cursor-pointer hover:bg-red-900/60 flex justify-between text-red-500 font-bold">
-            <span>🔑 密码正确，点击进入后台</span><span>→</span>
-          </div>
-        )}
-        {!isPassword && filtered.map((g, i) => (
-          <div key={i} onClick={() => { onOpenGame(g); onClose(); }} className="p-3 border border-stone-800 bg-stone-900 hover:border-red-800 cursor-pointer rounded">
-            <p className="font-bold text-stone-200">{g.title}</p>
-            <p className="text-xs text-stone-500">{g.tag}</p>
-          </div>
-        ))}
-        {!isPassword && term && filtered.length === 0 && <p className="text-center text-stone-500 text-sm py-4">未找到记录</p>}
-      </div>
-    </Modal>
-  );
-}
-
-function SourceEditorModal({ path, onClose }) {
-  const [code, setCode] = useState("加载中...");
-  const [sha, setSha] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [tip, setTip] = useState("");
-
-  useEffect(() => {
-    fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_source", path }) })
-      .then(r => r.json()).then(d => {
-        if (d.success) { setCode(d.content); setSha(d.sha); }
-        else setTip(d.error);
-      }).catch(() => setTip("网络失败"));
-  }, [path]);
-
-  const handleSave = async () => {
-    setSaving(true); setTip("");
-    try {
-      const res = await fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "update_source", path, content: code, sha }) });
-      const d = await res.json();
-      if (d.success) { setTip("✅ 修改成功！"); setTimeout(onClose, 1000); }
-      else setTip("❌ " + d.error);
-    } catch { setTip("❌ 网络错误"); }
-    setSaving(false);
-  };
-
-  return (
-    <Modal title="在线修改源码" onClose={onClose} width="max-w-4xl">
-      <div className="space-y-4">
-        <textarea value={code} onChange={e => setCode(e.target.value)} className="w-full h-96 bg-black text-green-500 font-mono text-xs p-4 rounded border border-stone-700 outline-none" />
-        {tip && <p className="text-red-500 text-sm">{tip}</p>}
-        <button onClick={handleSave} disabled={saving} className="w-full py-3 bg-red-900 text-white font-bold rounded">{saving ? "保存中..." : "保存覆盖原文件"}</button>
-      </div>
-    </Modal>
-  );
-}
-
-function AdminConsole({ onClose, games, fetchGames }) {
-  const [tab, setTab] = useState("upload");
-  const [file, setFile] = useState(null);
-  const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
-  const [tag, setTag] = useState("常规游戏");
-  const [imgFile, setImgFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const [tip, setTip] = useState("");
-  
-  const [editGame, setEditGame] = useState(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editDesc, setEditDesc] = useState("");
-  const [editImg, setEditImg] = useState(null);
-  const [editTip, setEditTip] = useState("");
-  const [sourcePath, setSourcePath] = useState(null);
-
-  const [noticeText, setNoticeText] = useState("");
-  const [configSha, setConfigSha] = useState(null);
-
-  useEffect(() => {
-    fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_config" }) })
-      .then(r => r.json()).then(d => { if (d.success) { setNoticeText(d.content.notice); setConfigSha(d.sha); } });
-  }, []);
-
-  const processImg = (f) => new Promise(res => {
-    if (!f) return res({ b64: null, ext: null });
-    const r = new FileReader();
-    r.onload = e => res({ b64: e.target.result.split(',')[1], ext: f.name.split('.').pop() });
-    r.readAsDataURL(f);
-  });
-
-  const handleUpload = () => {
-    if (!file || !title) return setTip("请选文件填名字");
-    setUploading(true); setTip("上传中...");
-    const r = new FileReader();
-    r.onload = async (e) => {
-      const b64 = btoa(unescape(encodeURIComponent(e.target.result)));
-      const { b64: imgB64, ext: imgExt } = await processImg(imgFile);
-      fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ filename: file.name, fileContent: b64, title, desc, tag, imageBase64: imgB64, imageExt: imgExt }) })
-        .then(res => res.json()).then(d => {
-          if (d.success) { setTip("✅ 成功"); setTimeout(() => { fetchGames(); onClose(); }, 1000); }
-          else { setTip("❌ " + d.error); setUploading(false); }
-        }).catch(() => { setTip("❌ 网络错误"); setUploading(false); });
-    };
-    r.readAsText(file);
-  };
-
-  const saveEdit = async () => {
-    setEditTip("保存中...");
-    const { b64, ext } = await processImg(editImg);
-    fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "edit", path: editGame.path, newTitle: editTitle, newDesc: editDesc, imageBase64: b64, imageExt: ext }) })
-      .then(res => res.json()).then(d => {
-        if (d.success) { setEditTip("✅ 成功"); setTimeout(() => { setEditGame(null); fetchGames(); }, 1000); }
-        else setEditTip("❌ " + d.error);
-      }).catch(() => setEditTip("❌ 网络错误"));
-  };
-
-  const saveConfig = async () => {
-    fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "update_config", notice: noticeText, sha: configSha }) })
-      .then(res => res.json()).then(d => {
-        if (d.success) { alert("✅ 公告已保存"); window.dispatchEvent(new Event('noticeUpdated')); }
-        else alert("❌ " + d.error);
-      }).catch(() => alert("❌ 网络错误"));
-  };
-
-  return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-stone-950 p-4 overflow-y-auto">
-      <div className="max-w-4xl mx-auto w-full">
-        <div className="flex justify-between border-b border-stone-800 pb-4 mb-6">
-          <h2 className="text-2xl font-bold text-red-600 horror-text">[ 管理员控制台 ]</h2>
-          <button onClick={onClose} className="border border-stone-700 px-4 py-1.5 text-sm hover:bg-stone-800 rounded">退出</button>
+    
+    <!-- 公告栏容器 -->
+    <div class="notice-container">
+        <!-- 滚动条 -->
+        <div class="notice-ticker" onclick="toggleNotice()">
+            <span class="notice-icon">🔔</span>
+            <div class="ticker-text" id="notice-ticker-text">正在加载最新公告...</div>
         </div>
-        <div className="flex gap-4 mb-6">
-          {['upload', 'manage', 'config'].map(t => (
-            <button key={t} onClick={() => setTab(t)} className={`pb-2 font-bold text-sm border-b-2 ${tab === t ? 'border-red-600 text-red-500' : 'border-transparent text-stone-500'}`}>
-              {t === 'upload' ? '上传/同步' : t === 'manage' ? '管理游戏' : '修改公告'}
-            </button>
-          ))}
+        <!-- 点击后展开的便利贴 -->
+        <div class="notice-paper" id="notice-paper">
+            <div style="font-weight: bold; color: #ef4444; margin-bottom: 8px; border-bottom: 1px dashed #44403c; padding-bottom: 4px;">
+                公告详情
+            </div>
+            <div id="notice-paper-content" style="white-space: pre-wrap;">正在加载...</div>
         </div>
+    </div>
 
-        {tab === 'upload' && (
-          <div className="space-y-4 max-w-xl">
-             <div className="flex justify-between bg-stone-900 p-4 border border-stone-800 rounded">
-               <div><p className="font-bold text-stone-200">同步旧文件</p></div>
-               <button onClick={() => {
-                 setSyncing(true);
-                 fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "sync" }) }).then(r => r.json()).then(d => {
-                   if(d.success) alert(`✅ 找回 ${d.added} 个游戏`); fetchGames(); setSyncing(false);
-                 }).catch(() => setSyncing(false));
-               }} disabled={syncing} className="bg-stone-800 px-4 py-2 text-xs font-bold rounded">{syncing ? "同步中..." : "一键同步"}</button>
-             </div>
-             <input type="file" accept=".html" onChange={e => { const f = e.target.files[0]; if(f){ setFile(f); setTitle(f.name.replace('.html','')); } }} className="w-full text-sm file:bg-stone-800 file:text-stone-300 file:border-0 file:py-2 file:px-4 file:rounded" />
-             <input type="file" accept="image/*" onChange={e => setImgFile(e.target.files[0])} className="w-full text-sm file:bg-stone-800 file:text-stone-300 file:border-0 file:py-2 file:px-4 file:rounded" />
-             <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="游戏名" className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-             <input type="text" value={tag} onChange={e => setTag(e.target.value)} placeholder="标签" className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-             <input type="text" value={desc} onChange={e => setDesc(e.target.value)} placeholder="简介" className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-             {tip && <p className="text-red-500 text-sm">{tip}</p>}
-             <button onClick={handleUpload} disabled={uploading} className="w-full py-3 bg-red-900 hover:bg-red-800 text-white font-bold rounded">{uploading ? "上传中..." : "发布"}</button>
-          </div>
-        )}
+    <!-- ==========================================
+         顶部导航栏
+         ========================================== -->
+    <header>
+        <div class="header-spacer"></div>
+        <div class="header-title horror-text">幸福小区记录报告</div>
+        <button class="search-btn" onclick="openSearch()">
+            🔍
+        </button>
+    </header>
 
-        {tab === 'manage' && (
-          <div className="space-y-4 max-w-2xl">
-            {games.map((g, i) => (
-              <div key={i} className="flex justify-between bg-stone-900 p-4 border border-stone-800 rounded items-center">
-                <div><p className="font-bold text-stone-200">{g.title}</p></div>
-                <div className="flex gap-2">
-                  <button onClick={() => setSourcePath(g.path)} className="text-xs border border-red-900 text-red-500 px-3 py-1.5 rounded">改源码</button>
-                  <button onClick={() => { setEditGame(g); setEditTitle(g.title); setEditDesc(g.desc); setEditImg(null); setEditTip(""); }} className="text-xs border border-stone-700 text-stone-400 px-3 py-1.5 rounded">改信息</button>
+    <!-- ==========================================
+         主体内容
+         ========================================== -->
+    <main>
+        <div id="game-grid" class="grid">
+            <!-- 游戏卡片会由 JS 动态渲染到这里 -->
+        </div>
+        <div id="loading-text" class="horror-text" style="text-align: center; padding: 80px 0; color: #78716c;">
+            加载异常档案中...
+        </div>
+    </main>
+
+    <!-- ==========================================
+         底部版权
+         ========================================== -->
+    <footer>
+        © <span id="year"></span> 幸福小区物业管理处 · 机密档案
+    </footer>
+
+    <!-- ==========================================
+         搜索 / 入口弹窗
+         ========================================== -->
+    <div id="search-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title horror-text">[ 检索档案 ]</div>
+                <button class="close-btn" onclick="closeSearch()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="search-input" class="input-field" placeholder="输入关键词搜索..." oninput="handleSearchInput()" autocomplete="off" />
+                
+                <div id="search-results"></div>
+                
+                <!-- 隐藏的密码正确入口 -->
+                <div id="admin-entry" style="display:none; padding: 16px; background: rgba(69,10,10,0.4); border: 1px solid #7f1d1d; border-radius: 6px; cursor: pointer; margin-top: 16px;" onclick="enterAdmin()">
+                    <div style="color: #ef4444; font-weight: bold;">🔑 密码正确</div>
+                    <div style="font-size: 12px; color: #b91c1c; margin-top: 4px;">点击进入管理员控制台 →</div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {tab === 'config' && (
-          <div className="space-y-4 max-w-xl bg-stone-900 p-5 rounded border border-stone-800">
-            <textarea value={noticeText} onChange={e => setNoticeText(e.target.value)} className="w-full h-32 bg-black border border-stone-700 p-3 text-sm rounded text-white" />
-            <button onClick={saveConfig} className="w-full py-2 bg-red-900 text-white font-bold rounded">保存公告</button>
-          </div>
-        )}
-      </div>
-
-      {editGame && (
-        <Modal title="修改信息" onClose={() => setEditGame(null)}>
-          <div className="space-y-4">
-            <input type="text" value={editTitle} onChange={e => setEditTitle(e.target.value)} className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-            <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} className="w-full bg-black border border-stone-700 p-2 text-sm rounded text-white" />
-            <input type="file" accept="image/*" onChange={e => setEditImg(e.target.files[0])} className="w-full text-sm text-stone-400" />
-            {editTip && <p className="text-red-500 text-sm">{editTip}</p>}
-            <button onClick={saveEdit} className="w-full py-2 bg-red-900 text-white font-bold rounded">保存</button>
-          </div>
-        </Modal>
-      )}
-
-      {sourcePath && <SourceEditorModal path={sourcePath} onClose={() => setSourcePath(null)} />}
-    </div>
-  );
-}
-
-function GameCard({ game, onOpen }) {
-  return (
-    <button onClick={onOpen} className="group flex flex-col rounded-md border border-stone-800 bg-stone-900 text-left hover:border-red-900 transition-all overflow-hidden">
-      <div className="h-40 bg-stone-950 flex items-center justify-center border-b border-stone-800">
-        {game.image ? <img src={game.image} className="w-full h-full object-cover" /> : <span className="text-4xl text-stone-800 horror-text">NO SIGNAL</span>}
-      </div>
-      <div className="p-4 flex-1">
-        <h3 className="font-bold text-stone-200 horror-text">{game.title}</h3>
-        <p className="text-xs text-stone-500 mt-2 line-clamp-2">{game.desc}</p>
-      </div>
-    </button>
-  );
-}
-
-function App() {
-  const [games, setGames] = useState([]);
-  const [notice, setNotice] = useState("加载公告中...");
-  const [expanded, setExpanded] = useState(false);
-  const [search, setSearch] = useState(false);
-  const [admin, setAdmin] = useState(false);
-  const [active, setActive] = useState(null);
-
-  const load = () => {
-    fetch(`./games.json?t=${Date.now()}`).then(r => r.json()).then(d => setGames(d || [])).catch(() => setGames([]));
-    fetch(WORKER_URL, { method: "POST", body: JSON.stringify({ action: "get_config" }) }).then(r => r.json()).then(d => {
-      if(d.success) setNotice(d.content.notice);
-      else setNotice("公告加载失败");
-    }).catch(() => setNotice("公告获取超时"));
-  };
-
-  useEffect(() => { load(); window.addEventListener('noticeUpdated', load); return () => window.removeEventListener('noticeUpdated', load); }, []);
-
-  return (
-    <div className="flex min-h-screen flex-col bg-black">
-      <div className="bg-red-950 text-red-500 text-[11px] font-bold py-2 text-center uppercase tracking-widest">⚠️ 警告：非授权人员禁止访问</div>
-      
-      <div onClick={() => setExpanded(!expanded)} className={`bg-stone-900 border-b border-stone-800 py-2 overflow-hidden cursor-pointer ${expanded ? 'expanded' : ''}`}>
-        <div className="animate-marquee text-xs font-bold text-stone-400 horror-text whitespace-nowrap px-4">{notice}</div>
-      </div>
-
-      <header className="flex justify-between items-center h-16 px-4 border-b border-stone-800 relative sticky top-0 bg-black/90">
-        <div className="w-8"></div>
-        <h1 className="font-bold text-lg text-stone-200 horror-text">幸福小区记录报告</h1>
-        <button onClick={() => setSearch(true)} className="w-8 h-8 border border-stone-800 flex items-center justify-center text-stone-400 hover:text-red-500 rounded">🔍</button>
-      </header>
-
-      <main className="p-4 flex-1 max-w-6xl mx-auto w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {games.map((g, i) => <GameCard key={i} game={g} onOpen={() => setActive(g)} />)}
-        {games.length === 0 && <p className="col-span-full text-center text-stone-500 py-20">暂无档案，或网络加载中...</p>}
-      </main>
-
-      {active && (
-        <div className="fixed inset-0 z-50 bg-black p-2 flex flex-col">
-          <div className="flex justify-between items-center mb-2 bg-stone-900 p-2 rounded">
-            <span className="font-bold horror-text text-red-500">{active.title}</span>
-            <button onClick={() => setActive(null)} className="text-red-500 border border-red-900 px-3 py-1 text-sm rounded">强制关闭</button>
-          </div>
-          <iframe src={active.path} className="flex-1 w-full border-0 bg-stone-950 rounded" sandbox="allow-scripts allow-same-origin"></iframe>
+                
+                <div id="no-results" style="display:none; text-align: center; color: #78716c; font-size: 14px; padding: 20px 0;">
+                    未找到匹配的档案记录。
+                </div>
+            </div>
         </div>
-      )}
-
-      {search && <SearchModal games={games} onClose={() => setSearch(false)} onOpenGame={setActive} onLoginAdmin={() => setAdmin(true)} />}
-      {admin && <AdminConsole onClose={() => { setAdmin(false); load(); }} games={games} fetchGames={load} />}
     </div>
-  );
-}
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-</script>
-</body>
-</html>
+    <!-- ==========================================
+         管理员控制台面板
+         ========================================== -->
+    <div id="admin-panel" class="admin-panel">
+        <div class="admin-header">
+            <div class="modal-title horror-text">[ 管理员控制台 ]</div>
+            <button class="close-btn" style="border: 1px solid #44403c; padding: 6px 16px; font-size: 14px; border-radius: 6px;" onclick="exitAdmin()">退出后台</button>
+        </div>
+        
+        <div style="max-width: 800px; margin: 0 auto; width: 100%;">
+            <!-- 标签切换 -->
+            <div class="admin-tabs">
+                <button id="tab-upload-btn" class="admin-tab active" onclick="switchTab('upload')">上传/同步</button>
+                <button id="tab-manage-btn" class="admin-tab" onclick="switchTab('manage')">管理游戏</button>
+                <button id="tab-config-btn" class="admin-tab" onclick="switchTab('config')">修改公告</button>
+            </div>
+
+            <!-- 1. 上传游戏 -->
+            <div id="section-upload" class="admin-section active">
+                <!-- 同步区块 -->
+                <div style="display: flex; justify-content: space-between; align-items: center; background: #1c1917; border: 1px solid #292524; padding: 16px; border-radius: 6px; margin-bottom: 20px;">
+                    <div>
+                        <div style="font-weight: bold; color: #e7e5e4; font-size: 14px;">同步仓库旧文件</div>
+                        <div style="font-size: 12px; color: #78716c; margin-top: 4px;">把以前传的、但没显示的游戏找回来</div>
+                    </div>
+                    <button id="sync-btn" class="btn" style="width: auto; padding: 8px 16px; font-size: 12px; background: #292524; border-color: #44403c;" onclick="handleSync()">一键同步</button>
+                </div>
+
+                <!-- 表单区块 -->
+                <div style="background: #1c1917; border: 1px solid #292524; padding: 20px; border-radius: 6px;">
+                    <div class="form-group">
+                        <label class="form-label">1. 选择游戏文件 (HTML)</label>
+                        <input type="file" id="upload-file" accept=".html" style="width: 100%; color: #78716c; font-size: 12px; margin-bottom: 12px;" onchange="handleFileSelect(this)" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">2. 上传封面图片 (可选)</label>
+                        <input type="file" id="upload-image" accept="image/*" style="width: 100%; color: #78716c; font-size: 12px;" />
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                        <div>
+                            <label class="form-label">游戏名称</label>
+                            <input type="text" id="upload-title" class="input-field" />
+                        </div>
+                        <div>
+                            <label class="form-label">游戏标签</label>
+                            <input type="text" id="upload-tag" class="input-field" value="常规游戏" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">游戏简介</label>
+                        <input type="text" id="upload-desc" class="input-field" />
+                    </div>
+                </div>
+                
+                <div id="upload-tip" style="font-size: 13px; color: #ef4444; margin-top: 16px; display: none;"></div>
+                <button id="upload-btn" class="btn" style="margin-top: 20px;" onclick="handleUpload()">确认发布新游戏</button>
+            </div>
+
+            <!-- 2. 管理游戏 -->
+            <div id="section-manage" class="admin-section">
+                <div id="manage-list"></div>
+            </div>
+
+            <!-- 3. 修改公告 -->
+            <div id="section-config" class="admin-section">
+                <div style="background: #1c1917; border: 1px solid #292524; padding: 20px; border-radius: 6px;">
+                    <div class="form-group">
+                        <label class="form-label">顶部滚动/便利贴公告文字</label>
+                        <textarea id="config-notice-input" style="width: 100%; height: 120px; background: #0c0a09; border: 1px solid #44403c; padding: 12px; font-size: 14px; color: #d6d3d1; border-radius: 6px; outline: none; resize: none; line-height: 1.5;"></textarea>
+                    </div>
+                    <div id="config-tip" style="font-size: 13px; color: #ef4444; margin-top: 16px; display: none;"></div>
+                    <button id="config-btn" class="btn" onclick="saveConfig()">保存公告</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         修改游戏信息弹窗
+         ========================================== -->
+    <div id="edit-modal" class="modal-overlay" style="z-index: 120;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title horror-text">[ 修改游戏设置 ]</div>
+                <button class="close-btn" onclick="closeEditModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">游戏名称</label>
+                    <input type="text" id="edit-title" class="input-field" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">游戏简介</label>
+                    <input type="text" id="edit-desc" class="input-field" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">更换封面图 (不选则保持原图)</label>
+                    <input type="file" id="edit-image" accept="image/*" style="width: 100%; color: #78716c; font-size: 12px;" />
+                </div>
+                <div id="edit-tip" style="font-size: 13px; color: #ef4444; margin-top: 16px; display: none;"></div>
+                <button class="btn" style="margin-top: 16px;" onclick="saveEdit()">保存所有修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         修改游戏源码弹窗
+         ========================================== -->
+    <div id="source-modal" class="modal-overlay" style="z-index: 130; align-items: flex-start; padding-top: 40px;">
+        <div class="modal-content" style="max-width: 900px; max-height: 90vh;">
+            <div class="modal-header">
+                <div class="modal-title horror-text" style="font-size: 16px;">[ 修改游戏源码 ]</div>
+                <button class="close-btn" onclick="closeSourceModal()">✕</button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+                <p style="font-size: 12px; color: #ef4444; margin-bottom: 4px;">⚠️ 警告：手机端编辑代码极易出错，建议仔细核对标签闭合！</p>
+                <textarea id="source-code" class="code-editor" spellcheck="false"></textarea>
+                <div id="source-tip" style="font-size: 13px; color: #ef4444; display: none;"></div>
+                <button id="source-save-btn" class="btn" onclick="saveSource()">保存并覆盖原文件</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         游戏游玩全屏弹窗
+         ========================================== -->
+    <div id="game-modal" class="game-iframe-modal">
+        <div class="game-iframe-header">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="color: #dc2626; font-size: 18px;">📁</span>
+                <div id="game-modal-title" class="horror-text" style="font-weight: bold; color: #d6d3d1; letter-spacing: 1px;">游戏名称</div>
+            </div>
+            <button style="background: transparent; border: 1px solid #7f1d1d; color: #ef4444; padding: 6px 12px; font-size: 13px; font-weight: bold; border-radius: 6px; cursor: pointer;" onclick="closeGameModal()">强制关闭</button>
+        </div>
+        <div class="game-iframe-body">
+            <iframe id="game-iframe" src="" sandbox="allow-scripts allow-same-origin" allow="fullscreen; gamepad"></iframe>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JavaScript 核心逻辑
+         ========================================== -->
+    <script>
+        // --------------------------------------
+        // 核心常量与全局变量
+        // --------------------------------------
+        const ADMIN_PASSWORD = "325zjhsdsb";
+        const WORKER_URL = "https://plain-mud-b55a.3511158918.workers.dev";
+        
+        let gamesList = [];
+        let currentEditingGame = null;
+        let currentSourceFile = null;
+        let configSha = null;
+
+        // --------------------------------------
+        // 初始化执行
+        // --------------------------------------
+        document.getElementById('year').innerText = new Date().getFullYear();
+        fetchGames();
+        fetchConfig();
+
+        // --------------------------------------
+        // 公告栏逻辑
+        // --------------------------------------
+        function toggleNotice() {
+            const paper = document.getElementById('notice-paper');
+            paper.classList.toggle('show');
+        }
+
+        async function fetchConfig() {
+            const tickerText = document.getElementById('notice-ticker-text');
+            const paperContent = document.getElementById('notice-paper-content');
+            const inputArea = document.getElementById('config-notice-input');
+
+            try {
+                const res = await fetch(WORKER_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "get_config" })
+                });
+                
+                if (!res.ok) throw new Error("状态码: " + res.status);
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    const noticeMsg = data.content.notice;
+                    tickerText.innerText = noticeMsg;
+                    paperContent.innerText = noticeMsg;
+                    inputArea.value = noticeMsg;
+                    configSha = data.sha;
+                } else {
+                    tickerText.innerText = "⚠️ 公告读取失败";
+                    paperContent.innerText = data.error || "未知错误";
+                }
+            } catch (e) {
+                tickerText.innerText = "⚠️ 公告网络加载失败";
+                paperContent.innerText = "请检查网络或 Cloudflare 配置。";
+                console.error("公告请求失败:", e);
+            }
+        }
+
+        async function saveConfig() {
+            const newNotice = document.getElementById('config-notice-input').value.trim();
