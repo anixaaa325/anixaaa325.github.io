@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>准时达 · 外卖</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+html,body{
+  height:100%;
+  overflow:hidden;
+  background:#0e0f12;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(255,140,60,.08),transparent 70%);
+  pointer-events:none;
+}
+
+/* ============ 手机壳 ============ */
+.phone{
+  position:relative;
+  width:390px;
+  height:844px;
+  border-radius:54px;
+  background:linear-gradient(150deg,#2e2e34 0%,#1c1c22 55%,#111114 100%);
+  padding:11px;
+  box-shadow:
+    0 0 0 1.5px #48484f,
+    0 0 0 4px #0c0c0e,
+    0 0 0 5px #2a2a30,
+    0 40px 100px -30px rgba(0,0,0,.95),
+    0 0 140px -40px rgba(255,120,50,.14);
+  transform-origin:center;
+}
+
+.screen{
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:44px;
+  background:#f5f5f7;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+
+.island{
+  position:absolute;
+  top:11px;left:50%;
+  transform:translateX(-50%);
+  width:110px;height:30px;
+  border-radius:18px;
+  background:#050506;
+  z-index:200;
+  box-shadow:inset 0 0 2px rgba(255,255,255,.06);
+}
+
+/* ============ 状态栏 ============ */
+.statusbar{
+  height:54px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 30px;
+  position:relative;
+  z-index:100;
+  color:#1a1c22;
+  font-size:15px;
+  font-weight:600;
+}
+.sb-time{font-variant-numeric:tabular-nums;min-width:48px;transition:color .4s}
+.sb-time.late{color:#c0392b}
+.sb-right{display:flex;align-items:center;gap:6px}
+.sb-signal{display:flex;align-items:flex-end;gap:2px;height:11px}
+.sb-signal i{width:3px;border-radius:1px;background:#1a1c22;transition:opacity .4s,background .4s}
+.sb-signal i:nth-child(1){height:4px}
+.sb-signal i:nth-child(2){height:6.5px}
+.sb-signal i:nth-child(3){height:9px}
+.sb-signal i:nth-child(4){height:11px}
+.sb-batt{
+  width:25px;height:12px;
+  border:1.5px solid rgba(26,28,34,.55);
+  border-radius:3.5px;
+  position:relative;padding:1.5px;
+  transition:border-color .4s;
+}
+.sb-batt::after{
+  content:"";position:absolute;right:-4px;top:50%;
+  transform:translateY(-50%);
+  width:2.5px;height:5px;
+  border-radius:0 1.5px 1.5px 0;
+  background:rgba(26,28,34,.55);
+}
+.sb-batt i{display:block;height:100%;width:78%;border-radius:1.5px;background:#1a1c22;transition:width .6s}
+.sb-batt.low{border-color:#e5484d}
+.sb-batt.low::after{background:#e5484d}
+.sb-batt.low i{background:#e5484d}
+
+/* ============ 头部 ============ */
+.app-header{
+  height:48px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:0 18px;
+  position:relative;
+  z-index:90;
+}
+.back-btn{
+  background:none;border:none;
+  color:#1a1c22;font-size:20px;
+  cursor:pointer;padding:4px 2px;
+  line-height:1;
+}
+.header-title{
+  font-size:16px;
+  font-weight:700;
+  color:#1a1c22;
+  letter-spacing:.01em;
+}
+.header-status{
+  margin-left:auto;
+  font-size:11px;
+  font-weight:600;
+  color:#ff6b35;
+  letter-spacing:.04em;
+  transition:color .4s;
+}
+.header-status.warn{color:#c0392b}
+.header-status.bad{color:#8a1a1a}
+
+/* ============ 主视图 ============ */
+.main-view{
+  flex:1;
+  overflow-y:auto;
+  padding:0 16px 12px;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.main-view::-webkit-scrollbar{width:0}
+
+/* 地图 */
+.map-card{
+  position:relative;
+  flex-shrink:0;
+  height:210px;
+  border-radius:16px;
+  overflow:hidden;
+  background:#eef2f4;
+  border:1px solid #e4e8ec;
+}
+.map-svg{display:block;width:100%;height:100%}
+
+.map-overlay{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.countdown-pill{
+  position:absolute;
+  left:12px;top:12px;
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  padding:7px 12px;
+  background:rgba(255,255,255,.94);
+  border-radius:20px;
+  box-shadow:0 3px 14px rgba(0,0,0,.1);
+  transition:background .4s;
+}
+.countdown-label{
+  font-size:10px;
+  color:#999;
+  letter-spacing:.04em;
+}
+.countdown-time{
+  font-size:16px;
+  font-weight:700;
+  color:#ff6b35;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+  transition:color .4s;
+}
+.countdown-time.warn{color:#e07020}
+.countdown-time.bad{color:#c0392b}
+.countdown-time.dead{color:#999;font-size:14px}
+
+.status-pill{
+  position:absolute;
+  right:12px;bottom:12px;
+  padding:6px 12px;
+  background:rgba(255,107,53,.94);
+  border-radius:20px;
+  font-size:10.5px;
+  font-weight:600;
+  color:#fff;
+  letter-spacing:.04em;
+  box-shadow:0 3px 12px rgba(255,107,53,.35);
+  transition:background .4s;
+}
+.status-pill.delivered{background:#00b341;box-shadow:0 3px 12px rgba(0,179,65,.35)}
+.status-pill.done{background:#555;box-shadow:none}
+
+/* 订单卡 */
+.order-card{
+  flex-shrink:0;
+  background:#fff;
+  border-radius:16px;
+  padding:14px 16px;
+  border:1px solid #e8ecf0;
+  box-shadow:0 1px 4px rgba(20,30,50,.04);
+}
+.order-header{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  margin-bottom:9px;
+  padding-bottom:9px;
+  border-bottom:1px solid #f0f2f5;
+}
+.order-shop{
+  font-size:13.5px;
+  font-weight:700;
+  color:#1a1c22;
+  letter-spacing:.01em;
+}
+.order-flag{
+  margin-left:auto;
+  font-size:10px;
+  color:#ff6b35;
+  font-weight:600;
+  letter-spacing:.06em;
+  transition:color .4s;
+}
+.order-flag.warn{color:#c0392b}
+.order-item{
+  font-size:12.5px;
+  color:#444;
+  line-height:1.7;
+  display:flex;
+  justify-content:space-between;
+  letter-spacing:.01em;
+}
+.order-item .qty{color:#999;font-size:11px}
+.order-total{
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1px dashed #e8ecf0;
+  font-size:12.5px;
+  font-weight:700;
+  color:#1a1c22;
+  text-align:right;
+}
+.order-note{
+  margin-top:10px;
+  padding:9px 11px;
+  background:#fff8f2;
+  border-radius:9px;
+  border:1px solid #ffe4d0;
+  transition:background .8s,border-color .8s;
+}
+.order-note.warn{background:#fdf0e8;border-color:#f4d0b8}
+.order-note.bad{background:#fae8e8;border-color:#e8b8b8}
+.note-label{
+  font-size:9.5px;
+  font-weight:700;
+  color:#c08858;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  display:block;
+  margin-bottom:3px;
+}
+.note-text{
+  font-size:11.5px;
+  color:#6a5a4a;
+  line-height:1.55;
+  letter-spacing:.01em;
+}
+.note-sync{
+  display:none;
+  margin-top:5px;
+  font-size:9.5px;
+  color:#b0a090;
+  letter-spacing:.02em;
+}
+.note-sync.show{display:block}
+.note-extra{
+  display:none;
+  margin-top:6px;
+  padding-top:6px;
+  border-top:1px dashed #e8c8b8;
+  font-size:11.5px;
+  font-weight:600;
+  color:#c0392b;
+  letter-spacing:.02em;
+  opacity:0;
+  transition:opacity 1.2s ease;
+}
+.note-extra.show{display:block}
+.note-extra.in{opacity:1}
+
+/* 骑手卡 */
+.rider-card{
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:#fff;
+  border-radius:16px;
+  padding:13px 15px;
+  border:1px solid #e8ecf0;
+  box-shadow:0 1px 4px rgba(20,30,50,.04);
+  transition:border-color .5s,background .5s;
+}
+.rider-card.warn{border-color:#f0d8c8}
+.rider-avatar{
+  width:46px;height:46px;
+  border-radius:50%;
+  overflow:hidden;
+  flex-shrink:0;
+  transition:filter .6s;
+}
+.rider-avatar svg{display:block;width:100%;height:100%}
+.rider-info{flex:1;min-width:0}
+.rider-name{
+  font-size:13.5px;
+  font-weight:700;
+  color:#1a1c22;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.rider-tag{
+  font-size:9px;
+  font-weight:600;
+  color:#ff6b35;
+  background:#fff0e8;
+  padding:1px 6px;
+  border-radius:5px;
+  letter-spacing:.03em;
+}
+.rider-meta{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  margin-top:3px;
+}
+.rider-rating{
+  font-size:11.5px;
+  font-weight:700;
+  color:#f5a623;
+  font-variant-numeric:tabular-nums;
+  transition:color .5s;
+}
+.rider-rating.warn{color:#c0392b}
+.rider-count{
+  font-size:10px;
+  color:#999;
+  font-variant-numeric:tabular-nums;
+  transition:color .5s;
+}
+.rider-count.warn{color:#c0392b}
+.rider-plate{
+  font-size:10px;
+  color:#b0b4be;
+  margin-top:2px;
+  letter-spacing:.02em;
+}
+.rider-call{
+  width:38px;height:38px;
+  border-radius:50%;
+  border:none;
+  background:#f0f2f5;
+  font-size:16px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  transition:background .2s;
+}
+.rider-call:active{background:#e4e8ec}
+
+/* 操作栏 */
+.action-bar{
+  flex-shrink:0;
+  display:flex;
+  gap:8px;
+  padding:10px 16px 18px;
+  background:#f5f5f7;
+  border-top:1px solid #eaecef;
+}
+.action-btn{
+  flex:1;
+  padding:13px 8px;
+  border:none;
+  border-radius:13px;
+  font:inherit;
+  font-size:12.5px;
+  font-weight:650;
+  letter-spacing:.02em;
+  cursor:pointer;
+  transition:transform .14s,background .3s,color .3s,opacity .3s;
+  white-space:nowrap;
+}
+.action-btn:active{transform:scale(.97)}
+.action-btn.secondary{
+  background:#fff;
+  color:#555;
+  border:1px solid #e4e8ec;
+}
+.action-btn.secondary:active{background:#f8f9fb}
+.action-btn.primary{
+  background:linear-gradient(150deg,#ff8a50,#ff5e2b);
+  color:#fff;
+  box-shadow:0 6px 18px -6px rgba(255,94,43,.55);
+}
+.action-btn.danger{
+  background:#fff;
+  color:#c0392b;
+  border:1px solid #f0d8d8;
+}
+.action-btn.disabled{
+  background:#eceef1;
+  color:#b0b4be;
+  border:none;
+  box-shadow:none;
+  pointer-events:none;
+}
+.action-btn.confirm{
+  background:linear-gradient(150deg,#2ecc71,#00a83a);
+  color:#fff;
+  box-shadow:0 6px 18px -6px rgba(0,168,58,.55);
+  animation:confirmPulse 1.6s ease-in-out infinite;
+}
+@keyframes confirmPulse{
+  0%,100%{box-shadow:0 6px 18px -6px rgba(0,168,58,.55)}
+  50%{box-shadow:0 6px 26px -4px rgba(0,168,58,.85)}
+}
+
+/* ============ 聊天视图 ============ */
+.chat-view{
+  position:absolute;
+  inset:0;
+  z-index:120;
+  background:#f5f5f7;
+  display:flex;
+  flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .34s cubic-bezier(.25,.9,.3,1);
+}
+.chat-view.open{transform:translateX(0)}
+
+.chat-head{
+  flex-shrink:0;
+  padding:54px 16px 12px;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  background:#fff;
+  border-bottom:1px solid #eaecef;
+}
+.chat-back{
+  background:none;border:none;
+  color:#1a1c22;font-size:20px;
+  cursor:pointer;padding:2px 4px;
+  line-height:1;
+}
+.chat-avatar{
+  width:38px;height:38px;
+  border-radius:50%;
+  overflow:hidden;
+  flex-shrink:0;
+  transition:filter .6s;
+}
+.chat-avatar svg{display:block;width:100%;height:100%}
+.chat-head-info{flex:1;min-width:0}
+.chat-head-name{
+  font-size:14px;
+  font-weight:700;
+  color:#1a1c22;
+}
+.chat-head-sub{
+  font-size:10px;
+  color:#999;
+  margin-top:1px;
+  letter-spacing:.02em;
+}
+.chat-head-sub.online{color:#00b341}
+.chat-head-sub.typing{color:#ff6b35}
+
+.chat-messages{
+  flex:1;
+  overflow-y:auto;
+  padding:16px 16px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-height:0;
+}
+.chat-messages::-webkit-scrollbar{width:0}
+
+.msg-row{
+  display:flex;
+  gap:8px;
+  max-width:82%;
+  opacity:0;
+  transform:translateY(8px);
+  transition:opacity .35s,transform .35s;
+}
+.msg-row.in{opacity:1;transform:none}
+.msg-row.them{align-self:flex-start}
+.msg-row.me{align-self:flex-end;flex-direction:row-reverse}
+
+.msg-bubble{
+  padding:9px 13px;
+  border-radius:15px;
+  font-size:12.5px;
+  line-height:1.55;
+  letter-spacing:.01em;
+  word-break:break-word;
+}
+.msg-row.them .msg-bubble{
+  background:#fff;
+  color:#333;
+  border-bottom-left-radius:5px;
+  border:1px solid #eaecf0;
+}
+.msg-row.me .msg-bubble{
+  background:linear-gradient(150deg,#ff8a50,#ff5e2b);
+  color:#fff;
+  border-bottom-right-radius:5px;
+}
+.msg-row.them .msg-bubble.creepy{
+  background:#fff5f5;
+  color:#7a3a3a;
+  border-color:#f0d8d8;
+}
+.msg-bubble .msg-time{
+  display:block;
+  font-size:8.5px;
+  opacity:.4;
+  margin-top:3px;
+  letter-spacing:.02em;
+}
+
+.chat-input-bar{
+  flex-shrink:0;
+  display:flex;
+  gap:8px;
+  padding:10px 14px 22px;
+  background:#fff;
+  border-top:1px solid #eaecef;
+}
+.chat-input{
+  flex:1;
+  padding:11px 15px;
+  border-radius:22px;
+  border:1px solid #e4e8ec;
+  background:#f5f6f8;
+  font:inherit;
+  font-size:12.5px;
+  color:#1a1c22;
+  outline:none;
+  letter-spacing:.01em;
+}
+.chat-input::placeholder{color:#b0b4be}
+.chat-input:focus{border-color:#ffb88c;background:#fff}
+.chat-send{
+  padding:0 18px;
+  border:none;
+  border-radius:22px;
+  background:#ff6b35;
+  color:#fff;
+  font:inherit;
+  font-size:12.5px;
+  font-weight:650;
+  cursor:pointer;
+  letter-spacing:.02em;
+  transition:background .2s,opacity .2s;
+}
+.chat-send:active{background:#e85a25}
+.chat-send:disabled{background:#e4e6ea;color:#b0b4be;cursor:default}
+
+.typing-dots{
+  display:inline-flex;
+  gap:3px;
+  padding:3px 0;
+}
+.typing-dots i{
+  width:4px;height:4px;
+  border-radius:50%;
+  background:#c0c4cc;
+  animation:typingBlink 1.2s ease-in-out infinite;
+}
+.typing-dots i:nth-child(2){animation-delay:.2s}
+.typing-dots i:nth-child(3){animation-delay:.4s}
+@keyframes typingBlink{
+  0%,60%,100%{opacity:.3;transform:translateY(0)}
+  30%{opacity:1;transform:translateY(-2px)}
+}
+
+/* ============ 评价视图 ============ */
+.rating-view{
+  position:absolute;
+  inset:0;
+  z-index:130;
+  background:#f5f5f7;
+  display:flex;
+  flex-direction:column;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .4s,visibility .4s;
+}
+.rating-view.open{opacity:1;visibility:visible}
+
+.rating-inner{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:40px 28px;
+  gap:20px;
+  text-align:center;
+}
+.rating-title{
+  font-size:20px;
+  font-weight:700;
+  color:#1a1c22;
+  letter-spacing:.02em;
+}
+.rating-stars{
+  font-size:34px;
+  letter-spacing:5px;
+  color:#ffc107;
+}
+.rating-sub{
+  font-size:11.5px;
+  color:#999;
+  letter-spacing:.04em;
+}
+.rating-comment{
+  width:100%;
+  padding:14px 16px;
+  background:#fff;
+  border-radius:12px;
+  border:1px solid #e8ecf0;
+  font-size:12.5px;
+  color:#555;
+  line-height:1.6;
+  letter-spacing:.01em;
+  text-align:left;
+}
+.rating-submit{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:13px;
+  background:linear-gradient(150deg,#ff8a50,#ff5e2b);
+  color:#fff;
+  font:inherit;
+  font-size:14px;
+  font-weight:650;
+  letter-spacing:.03em;
+  cursor:pointer;
+  box-shadow:0 8px 22px -8px rgba(255,94,43,.5);
+  transition:transform .15s;
+}
+.rating-submit:active{transform:scale(.985)}
+
+/* ============ 历史订单 ============ */
+.history-view{
+  position:absolute;
+  inset:0;
+  z-index:135;
+  background:#f5f5f7;
+  display:flex;
+  flex-direction:column;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .4s,visibility .4s;
+}
+.history-view.open{opacity:1;visibility:visible}
+
+.history-head{
+  flex-shrink:0;
+  padding:54px 18px 14px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:#fff;
+  border-bottom:1px solid #eaecef;
+}
+.history-title{
+  font-size:16px;
+  font-weight:700;
+  color:#1a1c22;
+}
+.history-body{
+  flex:1;
+  overflow-y:auto;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.history-body::-webkit-scrollbar{width:0}
+
+.history-card{
+  background:#fff;
+  border-radius:14px;
+  padding:14px 16px;
+  border:1px solid #e8ecf0;
+}
+.hc-top{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  margin-bottom:8px;
+  padding-bottom:8px;
+  border-bottom:1px solid #f0f2f5;
+}
+.hc-shop{
+  font-size:13px;
+  font-weight:700;
+  color:#1a1c22;
+}
+.hc-status{
+  margin-left:auto;
+  font-size:10px;
+  font-weight:600;
+  color:#00b341;
+  letter-spacing:.04em;
+}
+.hc-row{
+  display:flex;
+  justify-content:space-between;
+  font-size:11.5px;
+  color:#666;
+  padding:2px 0;
+  letter-spacing:.01em;
+}
+.hc-row .val{color:#333;font-weight:500}
+.hc-row.danger{
+  margin-top:8px;
+  padding-top:9px;
+  border-top:1px dashed #f0d8d8;
+  color:#c0392b;
+  font-weight:600;
+  font-size:12px;
+  line-height:1.5;
+}
+.hc-row.danger .val{color:#8a1a1a}
+
+.history-back-btn{
+  margin:16px;
+  padding:13px;
+  border:none;
+  border-radius:13px;
+  background:#fff;
+  border:1px solid #e4e8ec;
+  color:#555;
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:.03em;
+  cursor:pointer;
+}
+.history-back-btn:active{background:#f8f9fb}
+
+/* ============ 电话覆盖层 ============ */
+.call-overlay{
+  position:absolute;
+  inset:0;
+  z-index:160;
+  background:#1a1c22;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .3s,visibility .3s;
+}
+.call-overlay.open{opacity:1;visibility:visible}
+
+.call-avatar{
+  width:78px;height:78px;
+  border-radius:50%;
+  overflow:hidden;
+  filter:brightness(.7);
+}
+.call-avatar svg{display:block;width:100%;height:100%}
+.call-name{
+  font-size:18px;
+  font-weight:600;
+  color:#e8e8ec;
+  letter-spacing:.03em;
+}
+.call-status{
+  font-size:12px;
+  color:#7a8090;
+  letter-spacing:.08em;
+  font-variant-numeric:tabular-nums;
+  transition:color .4s;
+}
+.call-status.speaking{color:#c0c4cc}
+
+.call-voice{
+  max-width:78%;
+  padding:12px 18px;
+  background:rgba(255,255,255,.06);
+  border-radius:14px;
+  font-size:14px;
+  color:#d8d8de;
+  line-height:1.6;
+  letter-spacing:.02em;
+  text-align:center;
+  opacity:0;
+  transform:translateY(6px);
+  transition:opacity .5s,transform .5s;
+}
+.call-voice.in{opacity:1;transform:none}
+
+.call-hangup{
+  position:absolute;
+  bottom:50px;
+  width:62px;height:62px;
+  border-radius:50%;
+  border:none;
+  background:#e5484d;
+  color:#fff;
+  font-size:24px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  transition:opacity .4s;
+}
+.call-hangup.in{opacity:1}
+
+/* ============ 跳脸 ============ */
+.jump-scare{
+  position:absolute;
+  inset:0;
+  z-index:180;
+  background:#000;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.jump-scare.on{
+  opacity:1;
+  visibility:visible;
+  animation:scareShake .08s steps(1) infinite;
+}
+@keyframes scareShake{
+  0%{transform:translate(0,0)}
+  25%{transform:translate(-5px,3px)}
+  50%{transform:translate(4px,-4px)}
+  75%{transform:translate(-3px,-2px)}
+  100%{transform:translate(0,0)}
+}
+.jump-scare svg{display:block;width:100%;height:100%}
+
+/* ============ 冻结 ============ */
+.freeze-overlay{
+  position:absolute;
+  inset:0;
+  z-index:220;
+  background:#f5f5f7;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity 1.6s,visibility 1.6s;
+}
+.freeze-overlay.on{opacity:1;visibility:visible}
+.freeze-text{
+  font-size:13px;
+  font-weight:600;
+  color:#3a3e48;
+  letter-spacing:.26em;
+  opacity:0;
+  transition:opacity 1.8s;
+}
+.freeze-text.on{opacity:1}
+
+/* ============ 提示 toast ============ */
+.toast{
+  position:absolute;
+  top:62px;
+  left:12px;right:12px;
+  z-index:150;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 14px;
+  background:rgba(255,255,255,.98);
+  border-radius:14px;
+  border:1px solid #e8ecf0;
+  box-shadow:0 12px 34px -10px rgba(0,0,0,.18);
+  transform:translateY(-120%);
+  opacity:0;
+  transition:transform .4s cubic-bezier(.2,.9,.3,1),opacity .4s;
+  cursor:pointer;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-icon{
+  width:30px;height:30px;
+  border-radius:50%;
+  background:#fff0e8;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:14px;
+  flex-shrink:0;
+}
+.toast-body{flex:1;min-width:0}
+.toast-title{
+  font-size:11px;
+  font-weight:700;
+  color:#1a1c22;
+  letter-spacing:.02em;
+}
+.toast-text{
+  font-size:11px;
+  color:#777;
+  line-height:1.4;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  margin-top:1px;
+}
+.toast-arrow{
+  font-size:14px;
+  color:#b0b4be;
+  flex-shrink:0;
+}
+
+/* ============ 未读角标 ============ */
+.chat-fab{
+  position:absolute;
+  right:16px;
+  bottom:96px;
+  z-index:80;
+  width:50px;height:50px;
+  border-radius:50%;
+  border:none;
+  background:linear-gradient(150deg,#ff8a50,#ff5e2b);
+  color:#fff;
+  font-size:21px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 8px 22px -6px rgba(255,94,43,.5);
+  transition:transform .15s;
+}
+.chat-fab:active{transform:scale(.92)}
+.chat-fab .unread{
+  position:absolute;
+  top:-4px;right:-4px;
+  min-width:20px;height:20px;
+  padding:0 5px;
+  border-radius:10px;
+  background:#e5484d;
+  color:#fff;
+  font-size:10.5px;
+  font-weight:700;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 0 0 2px #f5f5f7;
+  font-variant-numeric:tabular-nums;
+}
+.chat-fab .unread.show{display:flex}
+
+/* ============ 适配 ============ */
+@media(max-height:900px){.phone{transform:scale(.94)}}
+@media(max-height:860px){.phone{transform:scale(.88)}}
+@media(max-height:800px){.phone{transform:scale(.82)}}
+@media(max-height:740px){.phone{transform:scale(.75)}}
+@media(max-height:680px){.phone{transform:scale(.68)}}
+@media(max-width:430px){.phone{transform:scale(.86)}}
+@media(max-width:380px){.phone{transform:scale(.78)}}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="screen">
+    <div class="island"></div>
+
+    <div class="statusbar">
+      <span class="sb-time" id="sbTime">23:47</span>
+      <div class="sb-right">
+        <div class="sb-signal" id="sbSignal"><i></i><i></i><i></i><i></i></div>
+        <div class="sb-batt" id="sbBatt"><i></i></div>
+      </div>
+    </div>
+
+    <div class="app-header">
+      <button class="back-btn">‹</button>
+      <span class="header-title">订单详情</span>
+      <span class="header-status" id="headerStatus">配送中</span>
+    </div>
+
+    <div class="main-view" id="mainView">
+      <div class="map-card">
+        <svg class="map-svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="300" fill="#eef2f4"/>
+          <rect x="0" y="128" width="400" height="44" fill="#dadfe2"/>
+          <rect x="196" y="0" width="44" height="300" fill="#dadfe2"/>
+          <line x1="0" y1="150" x2="400" y2="150" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.7"/>
+          <line x1="218" y1="0" x2="218" y2="300" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.7"/>
+          <g fill="#c8ced3">
+            <rect x="24" y="20" width="96" height="64" rx="4"/>
+            <rect x="24" y="196" width="96" height="72" rx="4"/>
+            <rect x="296" y="20" width="86" height="80" rx="4"/>
+            <rect x="300" y="196" width="82" height="72" rx="4"/>
+          </g>
+          <g id="destBuilding">
+            <rect x="150" y="40" width="84" height="58" rx="4" fill="#ffe2c8" stroke="#ff6b35" stroke-width="2"/>
+            <text x="192" y="74" text-anchor="middle" font-size="10" fill="#a04a10" font-family="sans-serif" font-weight="600">您的位置</text>
+          </g>
+          <g id="riderIcon" transform="translate(340,260)">
+            <circle r="14" fill="#ff6b35" opacity="0.22"/>
+            <circle r="8" fill="#ff6b35"/>
+            <circle r="3.5" fill="#fff"/>
+          </g>
+        </svg>
+        <div class="map-overlay">
+          <div class="countdown-pill">
+            <span class="countdown-label">预计送达</span>
+            <span class="countdown-time" id="countdownTime">18:00</span>
+          </div>
+          <div class="status-pill" id="statusPill">骑手已接单</div>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <div class="order-header">
+          <span class="order-shop">小满食堂</span>
+          <span class="order-flag" id="orderFlag">配送中</span>
+        </div>
+        <div class="order-item"><span>招牌牛肉饭（大份）</span><span class="qty">×1</span></div>
+        <div class="order-item"><span>冰美式</span><span class="qty">×1</span></div>
+        <div class="order-total">合计 ¥32.50</div>
+        <div class="order-note" id="orderNote">
+          <span class="note-label">备注</span>
+          <span class="note-text" id="noteText">放门口即可，不要敲门。</span>
+          <span class="note-sync" id="noteSync">已为您自动同步常用备注。</span>
+          <span class="note-extra" id="noteExtra">她知道你来了。</span>
+        </div>
+      </div>
+
+      <div class="rider-card" id="riderCard">
+        <div class="rider-avatar" id="riderAvatar"></div>
+        <div class="rider-info">
+          <div class="rider-name">周师傅<span class="rider-tag">金牌骑手</span></div>
+          <div class="rider-meta">
+            <span class="rider-rating" id="riderRating">4.9</span>
+            <span class="rider-count" id="riderCount">2,341 条评价</span>
+          </div>
+          <div class="rider-plate">车牌尾号 8·7</div>
+        </div>
+        <button class="rider-call" id="riderCall">📞</button>
+      </div>
+    </div>
+
+    <button class="chat-fab" id="chatFab">💬<span class="unread" id="chatUnread">1</span></button>
+
+    <div class="action-bar" id="actionBar">
+      <button class="action-btn secondary" id="urgeBtn">催一催</button>
+      <button class="action-btn primary" id="contactBtn">联系骑手</button>
+      <button class="action-btn danger" id="cancelBtn">取消订单</button>
+    </div>
+
+    <div class="chat-view" id="chatView">
+      <div class="chat-head">
+        <button class="chat-back" id="chatBack">‹</button>
+        <div class="chat-avatar" id="chatAvatar"></div>
+        <div class="chat-head-info">
+          <div class="chat-head-name">周师傅</div>
+          <div class="chat-head-sub online" id="chatSub">在线</div>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-bar">
+        <input type="text" class="chat-input" id="chatInput" placeholder="回复骑手…" maxlength="60" autocomplete="off">
+        <button class="chat-send" id="chatSend">发送</button>
+      </div>
+    </div>
+
+    <div class="rating-view" id="ratingView">
+      <div class="rating-inner">
+        <div class="rating-title">评价本次配送</div>
+        <div class="rating-stars" id="ratingStars">★★★★★</div>
+        <div class="rating-sub">请为周师傅的服务打分</div>
+        <div class="rating-comment" id="ratingComment">配送及时，包装完好。下次还点。</div>
+        <button class="rating-submit" id="ratingSubmit">提交评价</button>
+      </div>
+    </div>
+
+    <div class="history-view" id="historyView">
+      <div class="history-head">
+        <button class="chat-back" id="historyBack">‹</button>
+        <span class="history-title">历史订单</span>
+      </div>
+      <div class="history-body">
+        <div class="history-card" id="historyCard">
+          <div class="hc-top">
+            <span class="hc-shop">小满食堂</span>
+            <span class="hc-status" id="hcStatus">已完成</span>
+          </div>
+          <div class="hc-row"><span>收货人</span><span class="val" id="hcReceiver">林晚</span></div>
+          <div class="hc-row"><span>配送员</span><span class="val">周师傅</span></div>
+          <div class="hc-row"><span>订单金额</span><span class="val">¥32.50</span></div>
+          <div class="hc-row danger" id="hcDanger" style="display:none">
+            本订单配送物品：<span class="val">1 份（姓名：林晚，状态：已送达）</span>
+          </div>
+        </div>
+      </div>
+      <button class="history-back-btn" id="historyBackBtn">返回首页</button>
+    </div>
+
+    <div class="call-overlay" id="callOverlay">
+      <div class="call-avatar" id="callAvatar"></div>
+      <div class="call-name">周师傅</div>
+      <div class="call-status" id="callStatus">正在呼叫…</div>
+      <div class="call-voice" id="callVoice"></div>
+      <button class="call-hangup" id="callHangup">✕</button>
+    </div>
+
+    <div class="jump-scare" id="jumpScare">
+      <svg viewBox="0 0 400 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="844" fill="#0a0a0c"/>
+        <g opacity="0.9">
+          <rect x="0" y="0" width="400" height="844" fill="#141416"/>
+          <rect x="60" y="120" width="280" height="380" fill="#1e1e22"/>
+          <rect x="60" y="120" width="280" height="380" fill="none" stroke="#3a3a40" stroke-width="4"/>
+          <line x1="200" y1="120" x2="200" y2="500" stroke="#3a3a40" stroke-width="3"/>
+          <rect x="80" y="140" width="100" height="120" fill="#2a2a30"/>
+          <rect x="220" y="140" width="100" height="120" fill="#2a2a30"/>
+          <ellipse cx="200" cy="620" rx="60" ry="16" fill="#0a0a0c" opacity="0.8"/>
+          <ellipse cx="200" cy="600" rx="40" ry="70" fill="#0e0e10"/>
+          <circle cx="185" cy="580" r="6" fill="#d8d0c0" opacity="0.3"/>
+          <circle cx="215" cy="580" r="6" fill="#d8d0c0" opacity="0.3"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="freeze-overlay" id="freezeOverlay">
+      <div class="freeze-text" id="freezeText">订单已完成。</div>
+    </div>
+
+    <div class="toast" id="toast">
+      <div class="toast-icon">💬</div>
+      <div class="toast-body">
+        <div class="toast-title">周师傅</div>
+        <div class="toast-text" id="toastText"></div>
+      </div>
+      <div class="toast-arrow">›</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   工具
+============================================================ */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let _uid = 0;
+const uid = () => 'u' + (_uid++);
+
+/* ============================================================
+   DOM
+============================================================ */
+const el = {
+  sbTime: $('#sbTime'),
+  sbSignal: $('#sbSignal'),
+  sbBatt: $('#sbBatt'),
+  headerStatus: $('#headerStatus'),
+  countdownTime: $('#countdownTime'),
+  statusPill: $('#statusPill'),
+  orderFlag: $('#orderFlag'),
+  orderNote: $('#orderNote'),
+  noteText: $('#noteText'),
+  noteSync: $('#noteSync'),
+  noteExtra: $('#noteExtra'),
+  riderCard: $('#riderCard'),
+  riderAvatar: $('#riderAvatar'),
+  riderRating: $('#riderRating'),
+  riderCount: $('#riderCount'),
+  riderCall: $('#riderCall'),
+  riderIcon: $('#riderIcon'),
+  destBuilding: $('#destBuilding'),
+  chatFab: $('#chatFab'),
+  chatUnread: $('#chatUnread'),
+  chatView: $('#chatView'),
+  chatBack: $('#chatBack'),
+  chatAvatar: $('#chatAvatar'),
+  chatSub: $('#chatSub'),
+  chatMessages: $('#chatMessages'),
+  chatInput: $('#chatInput'),
+  chatSend: $('#chatSend'),
+  actionBar: $('#actionBar'),
+  urgeBtn: $('#urgeBtn'),
+  contactBtn: $('#contactBtn'),
+  cancelBtn: $('#cancelBtn'),
+  ratingView: $('#ratingView'),
+  ratingStars: $('#ratingStars'),
+  ratingComment: $('#ratingComment'),
+  ratingSubmit: $('#ratingSubmit'),
+  historyView: $('#historyView'),
+  historyBack: $('#historyBack'),
+  historyBackBtn: $('#historyBackBtn'),
+  hcStatus: $('#hcStatus'),
+  hcReceiver: $('#hcReceiver'),
+  hcDanger: $('#hcDanger'),
+  callOverlay: $('#callOverlay'),
+  callAvatar: $('#callAvatar'),
+  callStatus: $('#callStatus'),
+  callVoice: $('#callVoice'),
+  callHangup: $('#callHangup'),
+  jumpScare: $('#jumpScare'),
+  freezeOverlay: $('#freezeOverlay'),
+  freezeText: $('#freezeText'),
+  toast: $('#toast'),
+  toastText: $('#toastText')
+};
+
+/* ============================================================
+   状态
+============================================================ */
+const S = {
+  phase: 1,
+  remainingSec: 18 * 60,
+  timerId: null,
+  chatOpen: false,
+  chatUnread: 0,
+  playerReplied: 0,
+  riderAvatarBg: '#8a8a92',
+  riderAvatarFg: '#e8e8ec',
+  callDone: false,
+  confirmed: false,
+  frozen: false,
+  statusClock: 23 * 60 + 47,
+  clockTimer: null
+};
+
+/* ============================================================
+   音频
+============================================================ */
+let actx = null;
+let droneOsc = null;
+let droneGain = null;
+
+function initAudio() {
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+
+function playTone(freq, dur, vol, type, delay) {
+  if (!actx) return;
+  const t = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function playMsgTone(extraLow) {
+  playTone(1046, 0.12, 0.05, 'sine', 0);
+  playTone(1318, 0.16, 0.04, 'sine', 0.09);
+  if (extraLow) {
+    playTone(55, 0.9, 0.035, 'sine', 0.12);
+  }
+}
+
+function playAcceptTone() {
+  playTone(784, 0.1, 0.045, 'sine', 0);
+  playTone(988, 0.1, 0.04, 'sine', 0.1);
+  playTone(1175, 0.22, 0.035, 'sine', 0.2);
+}
+
+function startDrone() {
+  if (!actx || droneOsc) return;
+  droneOsc = actx.createOscillator();
+  droneGain = actx.createGain();
+  droneOsc.type = 'sine';
+  droneOsc.frequency.setValueAtTime(46, actx.currentTime);
+  droneGain.gain.setValueAtTime(0.0001, actx.currentTime);
+  droneGain.gain.linearRampToValueAtTime(0.016, actx.currentTime + 1.5);
+  droneOsc.connect(droneGain).connect(actx.destination);
+  droneOsc.start();
+}
+
+function stopDrone() {
+  if (!droneOsc || !actx) return;
+  droneGain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.6);
+  const osc = droneOsc;
+  setTimeout(() => { try { osc.stop(); } catch (e) {} }, 700);
+  droneOsc = null;
+  droneGain = null;
+}
+
+function playPulse() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(96, t);
+  o.frequency.exponentialRampToValueAtTime(38, t + 0.55);
+  g.gain.setValueAtTime(0.07, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.75);
+}
+
+function playDialTone(delay) {
+  if (!actx) return;
+  const t = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(440, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.04, t + 0.02);
+  g.gain.setValueAtTime(0.04, t + 0.38);
+  g.gain.linearRampToValueAtTime(0.0001, t + 0.42);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.45);
+}
+
+function playKnock() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(110, t);
+  o.frequency.exponentialRampToValueAtTime(60, t + 0.09);
+  g.gain.setValueAtTime(0.22, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.16);
+}
+
+/* ============================================================
+   SVG 头像
+============================================================ */
+function riderAvatarSVG(bg, fg) {
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="32" fill="${bg}"/>
+    <circle cx="32" cy="25" r="10.5" fill="${fg}" opacity="0.88"/>
+    <path d="M13 61 Q32 36 51 61 Z" fill="${fg}" opacity="0.88"/>
+  </svg>`;
+}
+
+function selfieAvatarSVG() {
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="32" fill="#b8c8d8"/>
+    <rect y="40" width="64" height="24" fill="#8aa0b8"/>
+    <path d="M18 64 Q21 44 32 42 Q43 44 46 64 Z" fill="#4a5a6a"/>
+    <rect x="28" y="33" width="8" height="11" fill="#d8b098"/>
+    <ellipse cx="32" cy="27" rx="9.5" ry="11" fill="#e8c0a8"/>
+    <path d="M22.5 27 Q22 15 32 14 Q42 15 41.5 27 Q41 20 32 19 Q23 20 22.5 27 Z" fill="#2a2420"/>
+    <ellipse cx="28.5" cy="26.5" rx="1.2" ry="1" fill="#1a1a1e"/>
+    <ellipse cx="35.5" cy="26.5" rx="1.2" ry="1" fill="#1a1a1e"/>
+    <path d="M29.5 32 Q32 33.5 34.5 32" stroke="#a87060" stroke-width="0.8" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function setRiderAvatar(bg, fg) {
+  S.riderAvatarBg = bg;
+  S.riderAvatarFg = fg;
+  el.riderAvatar.innerHTML = riderAvatarSVG(bg, fg);
+  el.chatAvatar.innerHTML = riderAvatarSVG(bg, fg);
+  el.callAvatar.innerHTML = riderAvatarSVG(bg, fg);
+}
+
+/* ============================================================
+   状态栏时间
+============================================================ */
+function fmtClock(mins) {
+  const h = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+
+function startStatusClock() {
+  if (S.clockTimer) return;
+  S.clockTimer = setInterval(() => {
+    if (S.frozen) return;
+    if (S.phase >= 5) return;
+    S.statusClock++;
+    if (S.statusClock > 23 * 60 + 59) S.statusClock = 23 * 60 + 47;
+    el.sbTime.textContent = fmtClock(S.statusClock);
+    if (S.phase >= 3) el.sbTime.classList.add('late');
+  }, 9000);
+}
+
+/* ============================================================
+   倒计时
+============================================================ */
+function fmtCountdown(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function startCountdown() {
+  if (S.timerId) clearInterval(S.timerId);
+  S.timerId = setInterval(() => {
+    if (S.phase >= 4) return;
+    if (S.phase === 3) return;
+    S.remainingSec = Math.max(0, S.remainingSec - 20);
+    el.countdownTime.textContent = fmtCountdown(S.remainingSec);
+    if (S.remainingSec <= 300) {
+      el.countdownTime.classList.add('bad');
+    } else if (S.remainingSec <= 600) {
+      el.countdownTime.classList.add('warn');
+    }
+  }, 1000);
+}
+
+/* ============================================================
+   地图骑手位置插值
+============================================================ */
+const MAP_PATH = [
+  { x: 340, y: 260 },
+  { x: 340, y: 150 },
+  { x: 218, y: 150 },
+  { x: 218, y: 70 },
+  { x: 192, y: 70 }
+];
+
+let riderAnimId = null;
+
+function moveRiderTo(pointIndex, duration) {
+  return new Promise(resolve => {
+    if (riderAnimId) cancelAnimationFrame(riderAnimId);
+
+    let startIdx = 0;
+    let minDist = Infinity;
+    const cur = el.riderIcon.getAttribute('transform').match(/translate\(([\d.]+),\s*([\d.]+)\)/);
+    if (cur) {
+      const cx = parseFloat(cur[1]);
+      const cy = parseFloat(cur[2]);
+      MAP_PATH.forEach((p, i) => {
+        const d = Math.hypot(p.x - cx, p.y - cy);
+        if (d < minDist) { minDist = d; startIdx = i; }
+      });
+    }
+
+    const startPoint = startIdx <= pointIndex
+      ? MAP_PATH[startIdx]
+      : MAP_PATH[pointIndex];
+
+    const endPoint = MAP_PATH[pointIndex];
+    const startTime = performance.now();
+
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const x = startPoint.x + (endPoint.x - startPoint.x) * ease;
+      const y = startPoint.y + (endPoint.y - startPoint.y) * ease;
+      el.riderIcon.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+      if (t < 1) {
+        riderAnimId = requestAnimationFrame(step);
+      } else {
+        riderAnimId = null;
+        resolve();
+      }
+    }
+    riderAnimId = requestAnimationFrame(step);
+  });
+}
+
+function hideRider() {
+  el.riderIcon.style.transition = 'opacity .8s';
+  el.riderIcon.style.opacity = '0';
+}
+
+/* ============================================================
+   聊天
+============================================================ */
+function nowTimeLabel() {
+  return fmtClock(S.statusClock);
+}
+
+function addMessage(sender, text, opts) {
+  opts = opts || {};
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + (sender === 'me' ? 'me' : 'them');
+
+  const bubbleCls = opts.creepy ? 'msg-bubble creepy' : 'msg-bubble';
+  row.innerHTML = `<div class="${bubbleCls}">${text}<span class="msg-time">${nowTimeLabel()}</span></div>`;
+
+  el.chatMessages.appendChild(row);
+  requestAnimationFrame(() => row.classList.add('in'));
+  el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+
+  if (sender === 'rider' && !S.chatOpen) {
+    S.chatUnread++;
+    updateUnread();
+    showToast(text);
+  }
+}
+
+function updateUnread() {
+  if (S.chatUnread > 0) {
+    el.chatUnread.textContent = S.chatUnread;
+    el.chatUnread.classList.add('show');
+  } else {
+    el.chatUnread.classList.remove('show');
+  }
+}
+
+let toastTimer = null;
+function showToast(text) {
+  if (toastTimer) clearTimeout(toastTimer);
+  el.toastText.textContent = text;
+  el.toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    el.toast.classList.remove('show');
+  }, 4200);
+}
+
+function openChat() {
+  initAudio();
+  S.chatOpen = true;
+  S.chatUnread = 0;
+  updateUnread();
+  el.chatView.classList.add('open');
+  el.toast.classList.remove('show');
+  requestAnimationFrame(() => {
+    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  });
+}
+
+function closeChat() {
+  S.chatOpen = false;
+  el.chatView.classList.remove('open');
+}
+
+function showTyping() {
+  const row = document.createElement('div');
+  row.className = 'msg-row them';
+  row.id = 'typingRow';
+  row.innerHTML = `<div class="msg-bubble"><span class="typing-dots"><i></i><i></i><i></i></span></div>`;
+  el.chatMessages.appendChild(row);
+  requestAnimationFrame(() => row.classList.add('in'));
+  el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  el.chatSub.textContent = '正在输入…';
+  el.chatSub.className = 'chat-head-sub typing';
+}
+
+function hideTyping() {
+  const row = document.getElementById('typingRow');
+  if (row) row.remove();
+  el.chatSub.textContent = '在线';
+  el.chatSub.className = 'chat-head-sub online';
+}
+
+function sendPlayerMessage() {
+  const text = el.chatInput.value.trim();
+  if (!text) return;
+  if (S.frozen) return;
+
+  initAudio();
+  addMessage('me', text);
+  el.chatInput.value = '';
+
+  S.playerReplied++;
+
+  if (S.phase === 1 && S.playerReplied === 1) {
+    setTimeout(() => advanceToPhase2(), 1200);
+  } else if (S.phase === 2 && S.playerReplied === 2) {
+    setTimeout(() => advanceToPhase3(), 1200);
+  } else if (S.phase === 3 && S.playerReplied === 3) {
+    setTimeout(() => advanceToPhase4(), 1200);
+  } else if (S.phase >= 4) {
+    if (!S.callDone) {
+      setTimeout(() => {
+        if (!S.callDone) {
+          addMessage('rider', '请您先接听电话。', { creepy: true });
+        }
+      }, 1400);
+    }
+  }
+}
+
+/* ============================================================
+   阶段推进
+============================================================ */
+function startPhase1() {
+  S.phase = 1;
+
+  setRiderAvatar('#8a8a92', '#e8e8ec');
+  el.riderRating.textContent = '4.9';
+  el.riderCount.textContent = '2,341 条评价';
+
+  el.headerStatus.textContent = '配送中';
+  el.orderFlag.textContent = '配送中';
+  el.statusPill.textContent = '骑手已接单';
+
+  el.countdownTime.textContent = '18:00';
+  el.countdownTime.className = 'countdown-time';
+
+  startCountdown();
+  startStatusClock();
+  moveRiderTo(0, 10);
+
+  setTimeout(() => {
+    playAcceptTone();
+    addMessage('rider', '您好，餐已取到，预计 18 分钟送达，请保持电话畅通。');
+    setTimeout(() => moveRiderTo(1, 2200), 600);
+  }, 1800);
+}
+
+function advanceToPhase2() {
+  if (S.phase !== 1) return;
+  S.phase = 2;
+
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    playMsgTone(true);
+
+    addMessage('rider', '您家灯还亮着，我就不按门铃了。', { creepy: true });
+
+    moveRiderTo(2, 2600);
+
+    setRiderAvatar('#8a7a6a', '#e8ddd0');
+
+    el.riderRating.textContent = '5.0';
+    el.riderCount.textContent = '2,342 条评价';
+    el.riderRating.classList.add('warn');
+    el.riderCount.classList.add('warn');
+    el.riderCard.classList.add('warn');
+
+    startDrone();
+  }, 1600);
+}
+
+function advanceToPhase3() {
+  if (S.phase !== 2) return;
+  S.phase = 3;
+
+  if (S.timerId) clearInterval(S.timerId);
+  el.countdownTime.textContent = '即将送达';
+  el.countdownTime.className = 'countdown-time bad';
+  setTimeout(() => {
+    el.countdownTime.textContent = '05:00';
+    el.countdownTime.className = 'countdown-time bad';
+  }, 1400);
+
+  moveRiderTo(3, 3000).then(() => {
+    el.destBuilding.innerHTML = `
+      <rect x="150" y="40" width="84" height="58" rx="4" fill="#ffe2c8" stroke="#ff6b35" stroke-width="2"/>
+      <text x="192" y="64" text-anchor="middle" font-size="9" fill="#a04a10" font-family="sans-serif" font-weight="600">1F</text>
+      <text x="192" y="86" text-anchor="middle" font-size="9" fill="#a04a10" font-family="sans-serif" font-weight="600">您的位置</text>
+    `;
+    setTimeout(() => {
+      el.destBuilding.innerHTML = `
+        <rect x="150" y="40" width="84" height="58" rx="4" fill="#ffd6b8" stroke="#e05020" stroke-width="2"/>
+        <text x="192" y="64" text-anchor="middle" font-size="9" fill="#a04a10" font-family="sans-serif" font-weight="600">7F</text>
+        <text x="192" y="86" text-anchor="middle" font-size="9" fill="#a04a10" font-family="sans-serif" font-weight="600">您的位置</text>
+      `;
+    }, 1600);
+  });
+
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    playMsgTone(true);
+    addMessage('rider', '电梯坏了，我走楼梯。您住几楼来着？订单上没写。', { creepy: true });
+
+    setRiderAvatar('#b8b0a8', '#f0e8e0');
+
+    el.headerStatus.textContent = '配送异常';
+    el.headerStatus.className = 'header-status warn';
+    el.statusPill.textContent = '即将送达';
+    el.orderFlag.textContent = '配送中';
+    el.orderFlag.className = 'order-flag warn';
+
+    el.cancelBtn.classList.add('disabled');
+    el.cancelBtn.textContent = '无法取消';
+
+    startDrone();
+  }, 1800);
+}
+
+function advanceToPhase4() {
+  if (S.phase !== 3) return;
+  S.phase = 4;
+
+  el.headerStatus.textContent = '已送达';
+  el.headerStatus.className = 'header-status bad';
+  el.statusPill.textContent = '已送达';
+  el.statusPill.className = 'status-pill delivered';
+  el.orderFlag.textContent = '已送达';
+  el.orderFlag.className = 'order-flag warn';
+
+  el.countdownTime.textContent = '已送达';
+  el.countdownTime.className = 'countdown-time dead';
+
+  if (S.timerId) clearInterval(S.timerId);
+
+  hideRider();
+
+  const msgs = [
+    '到了。门口没地方放，我给您挂门把手上了。',
+    '您开门取一下。',
+    '凉了就不好吃了。',
+    '我在楼下看着您窗户。'
+  ];
+
+  let delay = 700;
+  msgs.forEach((m, i) => {
+    setTimeout(() => {
+      playMsgTone(true);
+      addMessage('rider', m, { creepy: i >= 2 });
+
+      if (i === 0) {
+        el.actionBar.innerHTML = `
+          <button class="action-btn secondary" id="callBtn2">联系骑手</button>
+          <button class="action-btn confirm" id="confirmBtn">确认收货</button>
+        `;
+        document.getElementById('callBtn2').addEventListener('click', startCall);
+        document.getElementById('confirmBtn').addEventListener('click', onConfirm);
+
+        setTimeout(() => playPulse(), 400);
+      }
+
+      if (i === 3) {
+        el.riderCard.classList.add('warn');
+      }
+    }, delay);
+    delay += 1300;
+  });
+}
+
+/* ============================================================
+   关键改动：确认收货 → 备注补全 → 评价页
+============================================================ */
+function onConfirm() {
+  if (S.confirmed || S.frozen) return;
+  S.confirmed = true;
+
+  initAudio();
+  playPulse();
+
+  const cb = document.getElementById('confirmBtn');
+  if (cb) { cb.disabled = true; cb.textContent = '已确认'; }
+
+  /* 第 1 步：0.8 秒后出现"已为您自动同步常用备注" */
+  setTimeout(() => {
+    el.noteSync.classList.add('show');
+    el.orderNote.classList.add('warn');
+
+    /* 第 2 步：再 1.6 秒后，新备注淡入 */
+    setTimeout(() => {
+      el.noteExtra.classList.add('show');
+      requestAnimationFrame(() => el.noteExtra.classList.add('in'));
+      el.orderNote.classList.add('bad');
+      playMsgTone(true);
+
+      /* 第 3 步：再等 2 秒，才进入评价页 —— 让观众看清这行字 */
+      setTimeout(() => {
+        el.ratingView.classList.add('open');
+      }, 2000);
+    }, 1600);
+  }, 800);
+}
+
+function submitRating() {
+  initAudio();
+  playTone(660, 0.15, 0.04, 'sine', 0);
+  playTone(880, 0.25, 0.035, 'sine', 0.12);
+
+  el.ratingView.classList.remove('open');
+
+  setTimeout(() => {
+    el.historyView.classList.add('open');
+    el.hcReceiver.textContent = '林晚';
+    el.hcStatus.textContent = '已完成';
+
+    setTimeout(() => {
+      el.hcDanger.style.display = 'flex';
+      playPulse();
+    }, 1400);
+  }, 500);
+}
+
+function onHistoryBack() {
+  initAudio();
+  playPulse();
+
+  el.historyView.classList.remove('open');
+
+  S.statusClock = 24 * 60;
+  el.sbTime.textContent = '00:00';
+  el.sbTime.classList.add('late');
+
+  setTimeout(() => {
+    el.headerStatus.textContent = '待接单';
+    el.headerStatus.className = 'header-status bad';
+
+    el.countdownTime.textContent = '等待接单';
+    el.countdownTime.className = 'countdown-time dead';
+    el.statusPill.textContent = '待接单';
+    el.statusPill.className = 'status-pill done';
+
+    el.destBuilding.innerHTML = `
+      <rect x="150" y="40" width="84" height="58" rx="4" fill="#f0d8d8" stroke="#c0392b" stroke-width="2"/>
+      <text x="192" y="64" text-anchor="middle" font-size="9" fill="#8a1a1a" font-family="sans-serif" font-weight="600">取货</text>
+      <text x="192" y="86" text-anchor="middle" font-size="9" fill="#8a1a1a" font-family="sans-serif" font-weight="600">收货</text>
+    `;
+
+    el.riderAvatar.innerHTML = selfieAvatarSVG();
+    el.chatAvatar.innerHTML = selfieAvatarSVG();
+    el.callAvatar.innerHTML = selfieAvatarSVG();
+
+    el.riderCard.classList.add('warn');
+    el.riderRating.textContent = '—';
+    el.riderCount.textContent = '暂无评价';
+    el.riderRating.classList.remove('warn');
+    el.riderCount.classList.remove('warn');
+
+    el.orderFlag.textContent = '待接单';
+    el.orderFlag.className = 'order-flag warn';
+    el.noteText.textContent = '不要敲门。';
+    el.orderNote.classList.add('bad');
+    el.noteSync.classList.remove('show');
+    el.noteExtra.classList.remove('show', 'in');
+
+    el.actionBar.innerHTML = `
+      <button class="action-btn secondary" id="callBtn3">联系骑手</button>
+      <button class="action-btn disabled">等待接单</button>
+    `;
+    document.getElementById('callBtn3').addEventListener('click', onFinalCall);
+
+    setTimeout(() => {
+      addMessage('rider', '我到了。开门。', { creepy: true });
+    }, 1600);
+  }, 600);
+}
+
+function onFinalCall() {
+  if (S.frozen) return;
+  S.frozen = true;
+
+  initAudio();
+
+  openChat();
+
+  setTimeout(() => {
+    playKnock();
+    setTimeout(() => playKnock(), 380);
+    setTimeout(() => playKnock(), 760);
+
+    setTimeout(() => {
+      freezeEnding();
+    }, 1600);
+  }, 300);
+}
+
+function freezeEnding() {
+  el.sbTime.textContent = '00:00';
+  el.sbTime.classList.add('late');
+
+  stopDrone();
+  if (S.timerId) clearInterval(S.timerId);
+  if (S.clockTimer) clearInterval(S.clockTimer);
+
+  closeChat();
+
+  document.querySelectorAll('.action-btn, .chat-fab, .rider-call, .chat-send').forEach(b => {
+    b.style.pointerEvents = 'none';
+    b.style.opacity = '.4';
+  });
+
+  el.freezeOverlay.classList.add('on');
+  setTimeout(() => el.freezeText.classList.add('on'), 900);
+}
+
+/* ============================================================
+   电话
+============================================================ */
+function startCall() {
+  if (S.callDone) return;
+  S.callDone = true;
+
+  initAudio();
+  el.callOverlay.classList.add('open');
+  el.callStatus.textContent = '正在呼叫…';
+
+  playDialTone(0);
+  playDialTone(0.9);
+  playDialTone(1.8);
+
+  setTimeout(() => {
+    el.callStatus.textContent = '已接通';
+    el.callStatus.classList.add('speaking');
+    el.callVoice.textContent = '（您自己的声音）别开门。';
+    el.callVoice.classList.add('in');
+
+    setTimeout(() => {
+      el.callHangup.classList.add('in');
+      el.callStatus.textContent = '已挂断';
+      el.callStatus.classList.remove('speaking');
+
+      setTimeout(() => {
+        el.callOverlay.classList.remove('open');
+      }, 1200);
+    }, 1400);
+  }, 2800);
+}
+
+function endCallEarly() {
+  el.callOverlay.classList.remove('open');
+}
+
+/* ============================================================
+   跳脸
+============================================================ */
+let jumpScareUsed = false;
+
+function triggerJumpScare() {
+  if (jumpScareUsed) return;
+  jumpScareUsed = true;
+
+  initAudio();
+  el.jumpScare.classList.add('on');
+
+  playTone(60, 0.18, 0.12, 'sine', 0);
+
+  setTimeout(() => {
+    el.jumpScare.classList.remove('on');
+  }, 200);
+}
+
+/* ============================================================
+   事件绑定
+============================================================ */
+el.chatFab.addEventListener('click', openChat);
+el.chatBack.addEventListener('click', closeChat);
+
+el.toast.addEventListener('click', () => {
+  el.toast.classList.remove('show');
+  openChat();
+});
+
+el.chatSend.addEventListener('click', sendPlayerMessage);
+el.chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendPlayerMessage();
+  }
+});
+
+el.urgeBtn.addEventListener('click', () => {
+  initAudio();
+  if (S.phase >= 3) {
+    el.urgeBtn.textContent = '已提醒';
+    el.urgeBtn.classList.add('disabled');
+    return;
+  }
+  el.urgeBtn.textContent = '已提醒';
+  setTimeout(() => {
+    el.urgeBtn.textContent = '催一催';
+  }, 1600);
+  playTone(880, 0.1, 0.03, 'sine', 0);
+});
+
+el.contactBtn.addEventListener('click', () => {
+  if (S.phase === 3) {
+    triggerJumpScare();
+    setTimeout(openChat, 260);
+  } else {
+    openChat();
+  }
+});
+
+el.cancelBtn.addEventListener('click', () => {
+  initAudio();
+  if (S.phase >= 3) {
+    el.cancelBtn.classList.add('disabled');
+    el.cancelBtn.textContent = '无法取消';
+  }
+});
+
+el.riderCall.addEventListener('click', () => {
+  if (S.phase >= 4) {
+    startCall();
+  } else {
+    openChat();
+  }
+});
+
+el.callHangup.addEventListener('click', endCallEarly);
+
+el.ratingSubmit.addEventListener('click', () => {
+  initAudio();
+  submitRating();
+});
+
+el.historyBack.addEventListener('click', () => {
+  el.historyView.classList.remove('open');
+});
+
+el.historyBackBtn.addEventListener('click', onHistoryBack);
+
+/* ============================================================
+   初始化
+============================================================ */
+function init() {
+  setRiderAvatar('#8a8a92', '#e8e8ec');
+  el.sbTime.textContent = '23:47';
+  el.sbTime.classList.remove('late');
+  el.sbBatt.querySelector('i').style.width = '76%';
+  el.sbSignal.querySelectorAll('i').forEach((b, i) => {
+    b.style.opacity = i < 4 ? '1' : '0.22';
+  });
+
+  startPhase1();
+
+  document.addEventListener('touchstart', initAudio, { once: true });
+  document.addEventListener('mousedown', initAudio, { once: true });
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
