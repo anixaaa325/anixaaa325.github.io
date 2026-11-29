@@ -55,7 +55,7 @@
 <div id="root"></div>
 
 <script type="text/babel">
-const { useState, useEffect, useRef, useCallback } = React;
+const { useState, useEffect, useRef } = React;
 
 /* ============================================================
  *  管理员密码（静态页面，仅做前端简单校验）
@@ -64,8 +64,6 @@ const ADMIN_PASSWORD = "325zjhsdsb";
 
 /* ============================================================
  *  游戏列表 —— 直接写死在源码里（不使用 localStorage）
- *  新增游戏：把 HTML 文件放到仓库 auto-drive/ 目录下，
- *  然后在下面数组中追加一条配置即可。
  * ============================================================ */
 const GAMES = [
   {
@@ -161,43 +159,20 @@ function AdminLoginModal({ onClose, onSuccess }) {
         >
           登录
         </button>
-        <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
-          本页为纯静态页面，密码仅用于前端展示控制
-        </p>
       </form>
     </Modal>
   );
 }
 
 /* ============================================================
- *  上传游戏弹窗（下载文件 + 生成配置代码片段）
+ *  上传游戏弹窗（全自动上传到 GitHub）
  * ============================================================ */
 function UploadModal({ onClose }) {
   const [file, setFile] = useState(null);
-  const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
-  const [snippet, setSnippet] = useState("");
-  const [copied, setCopied] = useState(false);
   const [tip, setTip] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState(false);
   const fileRef = useRef(null);
-
-  const buildSnippet = useCallback((name, t, d) => {
-    const finalTitle = (t || "").trim() || name.replace(/\.html?$/i, "");
-    const finalDesc = (d || "").trim() || "暂无简介";
-    return [
-      "{",
-      '    title: ' + JSON.stringify(finalTitle) + ",",
-      '    path: "auto-drive/' + name + '",',
-      "    desc: " + JSON.stringify(finalDesc) + ",",
-      '    emoji: "🎮",',
-      '    tag: "自定义",',
-      "  },"
-    ].join("\n");
-  }, []);
-
-  useEffect(() => {
-    if (file) setSnippet(buildSnippet(file.name, title, desc));
-  }, [file, title, desc, buildSnippet]);
 
   const handleFile = (e) => {
     const f = e.target.files && e.target.files[0];
@@ -207,71 +182,73 @@ function UploadModal({ onClose }) {
       return;
     }
     setFile(f);
-    setTitle(f.name.replace(/\.html?$/i, ""));
-    setDesc("");
-    setCopied(false);
-
-    // 自动把选中的文件下载到本地（浏览器下载目录）
-    try {
-      const url = URL.createObjectURL(f);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = f.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
-      setTip("✅ 已开始下载「" + f.name + "」，请在浏览器下载目录中确认。");
-    } catch (err) {
-      setTip("⚠️ 自动下载失败，请手动保存该文件。");
-    }
-    // 允许重复选择同一个文件
+    setUploaded(false);
+    setTip("");
     e.target.value = "";
   };
 
-  const copySnippet = async () => {
-    if (!snippet) return;
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch (err) {
-      const ta = document.createElement("textarea");
-      ta.value = snippet;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      } catch (e2) {
-        setTip("⚠️ 复制失败，请手动选中代码复制。");
-      }
-      ta.remove();
+  const handleUpload = () => {
+    if (!file) {
+      setTip("⚠️ 请先选择一个 HTML 文件");
+      return;
     }
+
+    setUploading(true);
+    setTip("⏳ 正在解析并上传到 GitHub...");
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const fileContent = event.target.result;
+      // 将内容转为 Base64，处理中文乱码问题
+      const base64Content = btoa(unescape(encodeURIComponent(fileContent)));
+
+      try {
+        // 👇 这里已经填好了你的专属 Worker 网址
+        const WORKER_URL = "https://plain-mud-b55a.3511158918.workers.dev";
+        
+        const response = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            repo: "anixaaa325/anixaaa325.github.io", // 你的仓库名
+            path: `auto-drive/${file.name}`,         // 上传到 auto-drive 文件夹
+            content: base64Content
+          })
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+          setUploading(false);
+          setUploaded(true);
+          setTip(`✅ 上传成功！文件已保存到 auto-drive/${file.name}`);
+        } else {
+          setUploading(false);
+          setTip(`❌ 上传失败：${result.message || "请检查后台配置"}`);
+        }
+      } catch (err) {
+        setUploading(false);
+        setTip(`❌ 网络错误：${err.message}`);
+      }
+    };
+    reader.readAsText(file);
   };
 
   const reset = () => {
     setFile(null);
-    setTitle("");
-    setDesc("");
-    setSnippet("");
     setTip("");
-    setCopied(false);
+    setUploading(false);
+    setUploaded(false);
     if (fileRef.current) fileRef.current.value = "";
   };
 
   return (
     <Modal
-      title="上传游戏"
-      subtitle="静态站点无法写入仓库：此处会下载文件并生成配置片段，由你手动提交"
+      title="上传游戏（全自动）"
+      subtitle="选择文件后，系统会自动将其推送到你的 GitHub 仓库"
       onClose={onClose}
-      width="max-w-2xl"
+      width="max-w-xl"
     >
       <div className="space-y-5">
-        {/* 选择文件 */}
         <div>
           <label className="mb-1.5 block text-sm font-medium">1. 选择本地 HTML 文件</label>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-7 text-center transition hover:border-indigo-400 hover:bg-indigo-50/60 dark:border-slate-600 dark:bg-slate-900/60 dark:hover:border-indigo-500 dark:hover:bg-indigo-500/10">
@@ -279,98 +256,48 @@ function UploadModal({ onClose }) {
             <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
               {file ? file.name : "点击选择 .html / .htm 文件"}
             </span>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
-              选择后浏览器会自动将该文件下载到本地
-            </span>
             <input
               ref={fileRef}
               type="file"
               accept=".html,.htm,text/html"
               onChange={handleFile}
               className="hidden"
+              disabled={uploading}
             />
           </label>
-          {tip ? (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{tip}</p>
-          ) : null}
         </div>
 
-        {/* 标题 / 描述 */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">游戏标题</label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如：我的小游戏"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-            />
+        {tip ? (
+          <div className={`rounded-xl p-3 text-sm ${uploaded ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+            {tip}
           </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">游戏简介（可选）</label>
-            <input
-              type="text"
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              placeholder="一句话描述这个游戏"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </div>
-        </div>
+        ) : null}
 
-        {/* 代码片段 */}
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="block text-sm font-medium">2. 复制配置代码片段</label>
-            <button
-              type="button"
-              onClick={copySnippet}
-              disabled={!snippet}
-              className={
-                "rounded-lg px-3 py-1.5 text-xs font-semibold transition " +
-                (snippet
-                  ? copied
-                    ? "bg-emerald-600 text-white"
-                    : "bg-indigo-600 text-white hover:bg-indigo-500"
-                  : "cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500")
-              }
-            >
-              {copied ? "✓ 已复制" : "一键复制"}
-            </button>
-          </div>
-          <pre className="max-h-56 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-[12px] leading-relaxed text-emerald-300 dark:border-slate-700">
-{snippet || "// 选择文件后将在此生成配置代码片段"}
-          </pre>
-        </div>
-
-        {/* 操作步骤 */}
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-          <p className="mb-1.5 font-semibold">📌 后续手动操作步骤</p>
-          <ol className="list-inside list-decimal space-y-1">
-            <li>在浏览器下载目录中找到刚刚下载的 HTML 文件；</li>
-            <li>把它上传到仓库根目录下的 <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono dark:bg-amber-500/20">auto-drive/</code> 目录；</li>
-            <li>打开本页源码，把复制的配置粘贴进 <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono dark:bg-amber-500/20">GAMES</code> 数组；</li>
-            <li>提交并推送到 GitHub，等待 Pages 重新构建即可生效。</li>
-          </ol>
-        </div>
-
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={reset}
-            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+            disabled={uploading}
+            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 disabled:opacity-50"
           >
             重置
           </button>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
+            onClick={handleUpload}
+            disabled={!file || uploading || uploaded}
+            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            完成
+            {uploading ? "正在上传..." : uploaded ? "已完成" : "确认上传"}
           </button>
         </div>
+        
+        {uploaded && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <p className="font-semibold mb-1">📌 最后一步：</p>
+            <p>文件已成功传至 GitHub 的 <code>auto-drive</code> 文件夹。请前往 GitHub 源码，把你的新游戏配置追加到 <code>GAMES</code> 数组中，然后 Commit 即可生效。</p>
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -583,9 +510,6 @@ function App() {
       {/* 底部版权栏 */}
       <footer className="mt-auto border-t border-slate-200 bg-white/70 py-6 text-center text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
         <p>© {new Date().getFullYear()} 游戏导航 · 由 GitHub Pages 静态托管 · 仅供学习与娱乐</p>
-        <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-          所有游戏均在页面内 iframe 沙盒中运行，不会跳转新标签页
-        </p>
       </footer>
 
       {/* 弹层 */}
