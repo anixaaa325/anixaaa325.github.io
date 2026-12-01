@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>芝诺悖论 · B面</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;overflow:hidden;background:#0d1520;
+  display:flex;align-items:center;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 55% at 50% 45%,#1a2a3a 0%,#080c12 75%);
+}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;transform-origin:center center}
+.caption{font-size:11px;color:#3a4a5a;letter-spacing:.22em;white-space:nowrap}
+
+/* ============ 手机机身 ============ */
+.phone{
+  position:relative;width:418px;height:872px;padding:14px;border-radius:54px;
+  background:linear-gradient(155deg,#e8f4ff,#b8d4ee 55%,#9cc0e0);
+  box-shadow:0 0 0 2px #7aa0c8,0 0 0 3px #e8f4ff,
+             0 34px 80px -22px rgba(0,20,40,.5),
+             0 0 100px -40px rgba(120,180,240,.3);
+}
+.phone::after{content:"";position:absolute;inset:0;border-radius:54px;pointer-events:none;border:1px solid rgba(255,255,255,.6)}
+.side-btn{position:absolute;background:#a8c4dc;border-radius:2px;box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}
+.side-btn.power{right:-3px;top:206px;width:4px;height:78px}
+.side-btn.volup{left:-3px;top:170px;width:4px;height:44px}
+.side-btn.voldn{left:-3px;top:226px;width:4px;height:44px}
+
+.screen{
+  position:relative;width:390px;height:844px;border-radius:42px;
+  background:#eef6ff;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.island{
+  position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:112px;height:30px;border-radius:16px;background:#1a2a3a;z-index:60;
+  box-shadow:inset 0 0 2px rgba(255,255,255,.15);
+}
+
+/* ============ 状态栏 ============ */
+.statusbar{
+  flex-shrink:0;height:54px;padding:0 24px;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding-bottom:10px;
+  color:#2a3a4a;font-size:14px;font-weight:600;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  position:relative;z-index:20;
+}
+.sb-right{display:flex;align-items:center;gap:6px}
+.sb-signal{display:flex;align-items:flex-end;gap:1.5px;height:10px}
+.sb-signal i{width:2.6px;border-radius:1px;background:#2a3a4a}
+.sb-signal i:nth-child(1){height:3.5px}
+.sb-signal i:nth-child(2){height:5.5px}
+.sb-signal i:nth-child(3){height:7.5px}
+.sb-signal i:nth-child(4){height:9.5px}
+.sb-batt{width:20px;height:10px;border:1.3px solid rgba(42,58,74,.5);border-radius:3px;position:relative;padding:1.2px}
+.sb-batt::after{content:"";position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:1.8px;height:4px;border-radius:0 1px 1px 0;background:rgba(42,58,74,.5)}
+.sb-batt i{display:block;height:100%;width:80%;border-radius:1px;background:#2a3a4a}
+
+/* ============ 主应用区 ============ */
+.app{
+  flex:1;min-height:0;
+  padding:10px 18px 26px;
+  display:flex;flex-direction:column;
+  gap:12px;
+  overflow:hidden;
+}
+
+/* ============ 小兔老师 (白化版) ============ */
+.teacher-wrap{
+  flex-shrink:0;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding-top:6px;
+}
+.teacher{
+  width:104px;height:104px;
+  filter:drop-shadow(0 4px 10px rgba(60,100,150,.15));
+  animation:teacherFloat 3s ease-in-out infinite;
+}
+@keyframes teacherFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-4px)}
+}
+.teacher-name{
+  font-size:12px;font-weight:700;color:#c07020;
+  letter-spacing:.08em;
+  padding:2px 10px;border-radius:10px;
+  background:#fff3d9;border:1px solid #f0d8a8;
+}
+
+/* ============ 对话气泡 ============ */
+.bubble{
+  flex-shrink:0;
+  position:relative;
+  background:#ffffff;
+  border-radius:16px;
+  border:2px solid #b8d4ee;
+  padding:14px 16px;
+  font-size:14px;
+  line-height:1.6;
+  color:#1a2a3a;
+  letter-spacing:.01em;
+  box-shadow:0 4px 14px -6px rgba(60,120,180,.2);
+  min-height:66px;
+  display:flex;align-items:center;
+  transition:opacity .25s;
+}
+.bubble::before{
+  content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  width:16px;height:16px;background:#fff;
+  border-left:2px solid #b8d4ee;border-top:2px solid #b8d4ee;
+  transform:translateX(-50%) rotate(45deg);
+}
+
+/* ============ 内容区 ============ */
+.content{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:14px;
+  overflow:hidden;
+}
+
+/* ============ 按钮 ============ */
+.btn{
+  padding:13px 28px;
+  border-radius:12px;
+  border:none;
+  background:linear-gradient(180deg,#ffb84a,#f59a20);
+  color:#fff;
+  font:inherit;font-size:15px;font-weight:700;
+  letter-spacing:.06em;
+  cursor:pointer;
+  box-shadow:0 5px 0 #c07020,0 8px 16px -6px rgba(200,120,20,.5);
+  transition:transform .08s,box-shadow .08s;
+}
+.btn:active{
+  transform:translateY(3px);
+  box-shadow:0 2px 0 #c07020,0 4px 10px -6px rgba(200,120,20,.5);
+}
+
+/* ============ 选择题 ============ */
+.quiz-opts{display:flex;flex-direction:column;gap:10px;width:100%}
+.quiz-btn{
+  padding:14px 16px;
+  border-radius:12px;
+  border:2px solid #b8d4ee;
+  background:#fff;
+  color:#1a2a3a;
+  font:inherit;font-size:13.5px;font-weight:600;
+  text-align:left;
+  cursor:pointer;
+  line-height:1.45;
+  transition:background .2s,border-color .2s,transform .1s;
+}
+.quiz-btn:active{transform:scale(.98)}
+.quiz-btn:hover{border-color:#f59a20;background:#fffaf0}
+.quiz-btn.correct{border-color:#3ddc84;background:#f0fff6}
+.quiz-btn.wrong{border-color:#e05a4a;background:#fff0ee}
+
+/* ============ 赛道演示 ============ */
+.track{
+  position:relative;
+  width:100%;
+  height:92px;
+  background:linear-gradient(180deg,#d8ecff,#b8d8f4);
+  border-radius:14px;
+  border:2px solid #b8d4ee;
+  overflow:hidden;
+}
+.track-line{
+  position:absolute;
+  left:8%;right:8%;
+  top:50%;
+  height:3px;
+  background:#8ab4dc;
+  border-radius:2px;
+  transform:translateY(-50%);
+}
+.track-line::before,.track-line::after{
+  content:"";position:absolute;top:-3px;width:2px;height:9px;background:#8ab4dc;
+}
+.track-line::before{left:0}
+.track-line::after{right:0}
+.runner,.turtle{
+  position:absolute;
+  top:50%;
+  transform:translate(-50%,-60%);
+  font-size:26px;
+  transition:left .6s cubic-bezier(.34,1.1,.64,1);
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));
+}
+.runner{left:8%}
+.turtle{left:92%;transition:none}
+.dist-display{
+  font-size:20px;
+  font-weight:800;
+  color:#c07020;
+  font-variant-numeric:tabular-nums;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.02em;
+}
+.step-count{
+  font-size:12px;
+  color:#5a7a9a;
+  letter-spacing:.06em;
+}
+
+/* ============ BGM 开关 ============ */
+.bgm-btn{
+  position:absolute;
+  top:62px;right:14px;
+  z-index:30;
+  width:32px;height:32px;
+  border-radius:50%;
+  border:1px solid #b8d4ee;
+  background:rgba(255,255,255,.85);
+  color:#5a7a9a;
+  font-size:15px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  padding:0;
+  box-shadow:0 2px 6px rgba(60,120,180,.15);
+  transition:opacity .2s;
+}
+.bgm-btn.off{opacity:.4}
+
+/* ============ 最终白底遮罩 ============ */
+.end-overlay {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 2.5s ease;
+}
+.end-overlay.on { opacity: 1; }
+.end-text {
+  font-size: 32px;
+  font-weight: 600;
+  color: #333;
+  letter-spacing: .25em;
+  text-indent: .25em;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 2.5s ease .8s, transform 2.5s ease .8s;
+}
+.end-overlay.on .end-text { opacity: 1; transform: none; }
+
+.home-indicator{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:134px;height:5px;border-radius:3px;background:rgba(42,58,74,.22);
+  z-index:70;pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="phone">
+    <div class="side-btn volup"></div>
+    <div class="side-btn voldn"></div>
+    <div class="side-btn power"></div>
+
+    <div class="screen" id="screen">
+      <div class="island"></div>
+
+      <div class="statusbar">
+        <span id="sbTime">10:00</span>
+        <div class="sb-right">
+          <div class="sb-signal"><i></i><i></i><i></i><i></i></div>
+          <div class="sb-batt"><i></i></div>
+        </div>
+      </div>
+
+      <button class="bgm-btn" id="bgmBtn" aria-label="音乐">🎵</button>
+
+      <div class="app">
+        <div class="teacher-wrap">
+          <!-- 小兔老师 (白化版) -->
+          <svg class="teacher" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- 兔耳朵 (白底灰边) -->
+            <ellipse cx="40" cy="25" rx="8" ry="28" fill="#ffffff" stroke="#d0d8e0" stroke-width="1.5" transform="rotate(-15 40 25)"/>
+            <ellipse cx="80" cy="25" rx="8" ry="28" fill="#ffffff" stroke="#d0d8e0" stroke-width="1.5" transform="rotate(15 80 25)"/>
+            <!-- 耳内侧 (浅粉) -->
+            <ellipse cx="40" cy="25" rx="4" ry="22" fill="#f5a6b8" transform="rotate(-15 40 25)"/>
+            <ellipse cx="80" cy="25" rx="4" ry="22" fill="#f5a6b8" transform="rotate(15 80 25)"/>
+            <!-- 头 (白底灰边) -->
+            <circle cx="60" cy="68" r="36" fill="#ffffff" stroke="#d0d8e0" stroke-width="1.5"/>
+            <!-- 脸颊 (浅粉) -->
+            <ellipse cx="32" cy="74" rx="6" ry="4" fill="#ff8a8a" opacity="0.6"/>
+            <ellipse cx="88" cy="74" rx="6" ry="4" fill="#ff8a8a" opacity="0.6"/>
+            <!-- 眼睛 -->
+            <circle cx="46" cy="62" r="8" fill="#ffffff" stroke="#e8edf2" stroke-width="1"/>
+            <circle cx="74" cy="62" r="8" fill="#ffffff" stroke="#e8edf2" stroke-width="1"/>
+            <circle cx="47" cy="63" r="4.5" fill="#333"/>
+            <circle cx="75" cy="63" r="4.5" fill="#333"/>
+            <circle cx="48.5" cy="61.5" r="1.5" fill="#fff"/>
+            <circle cx="76.5" cy="61.5" r="1.5" fill="#fff"/>
+            <!-- 鼻子和嘴巴 (保留原橙色系作为点缀) -->
+            <polygon points="60,72 57,76 63,76" fill="#f5a623"/>
+            <path d="M54 80 Q60 85 66 80" stroke="#f5a623" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- 门牙 -->
+            <rect x="55" y="79" width="4" height="7" rx="1.5" fill="#ffffff" stroke="#d0d8e0" stroke-width="1"/>
+            <rect x="61" y="79" width="4" height="7" rx="1.5" fill="#ffffff" stroke="#d0d8e0" stroke-width="1"/>
+          </svg>
+          <div class="teacher-name">小兔老师</div>
+        </div>
+
+        <div class="bubble" id="bubble"></div>
+        <div class="content" id="content"></div>
+      </div>
+
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+  <div class="caption">数学小课堂 · 纯属虚构</div>
+</div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+
+/* ============ 自适应缩放 ============ */
+var stageEl = $('stage');
+function fitStage() {
+  stageEl.style.transform = 'scale(1)';
+  var w = stageEl.offsetWidth, h = stageEl.offsetHeight;
+  var s = Math.min((window.innerWidth - 24) / w, (window.innerHeight - 24) / h, 1);
+  if (!isFinite(s) || s <= 0) s = 1;
+  stageEl.style.transform = 'scale(' + s.toFixed(4) + ')';
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', function () { setTimeout(fitStage, 120); });
+
+/* ============ 状态 ============ */
+var S = {
+  page: 'intro',
+  subStep: 0,
+  audioOn: true,
+  audioReady: false,
+  ax: 0,          // 阿基里斯位置（0~85）
+  tx: 85,         // 乌龟位置（固定 85）
+  runSteps: 0     // 玩家点击次数
+};
+
+/* ============ 音频引擎 ============ */
+var actx = null, master = null, bgmGain = null;
+var bgmTimer = null;
+var step = 0;
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { actx = new AC(); } catch (e) { actx = null; return; }
+  S.audioReady = true;
+
+  master = actx.createGain();
+  master.gain.value = S.audioOn ? 0.5 : 0.0001;
+  master.connect(actx.destination);
+
+  bgmGain = actx.createGain();
+  bgmGain.gain.value = 0.16;
+  bgmGain.connect(master);
+
+  startBgm();
+}
+
+// ---------------- 现代 Happycore 电子乐合成 ----------------
+function playKick() {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator();
+  var g = actx.createGain();
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(50, t + 0.1);
+  g.gain.setValueAtTime(0.6, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  o.connect(g); g.connect(bgmGain);
+  o.start(t); o.stop(t + 0.2);
+}
+
+function playSnare() {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var bufferSize = actx.sampleRate * 0.1;
+  var buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  var src = actx.createBufferSource();
+  src.buffer = buffer;
+  var filter = actx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 1000;
+  var g = actx.createGain();
+  g.gain.setValueAtTime(0.15, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  src.connect(filter); filter.connect(g); g.connect(bgmGain);
+  src.start(t);
+}
+
+function playHiHat() {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var bufferSize = actx.sampleRate * 0.05;
+  var buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  var src = actx.createBufferSource();
+  src.buffer = buffer;
+  var filter = actx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 7000;
+  var g = actx.createGain();
+  g.gain.setValueAtTime(0.08, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  src.connect(filter); filter.connect(g); g.connect(bgmGain);
+  src.start(t);
+}
+
+function playBass(freq) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o = actx.createOscillator();
+  var g = actx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.value = freq;
+  var filter = actx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1000, t);
+  filter.frequency.exponentialRampToValueAtTime(200, t + 0.2);
+  g.gain.setValueAtTime(0.1, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(filter); filter.connect(g); g.connect(bgmGain);
+  o.start(t); o.stop(t + 0.25);
+}
+
+function playLead(freq) {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var o1 = actx.createOscillator();
+  var o2 = actx.createOscillator();
+  var g = actx.createGain();
+  var filter = actx.createBiquadFilter();
+  
+  o1.type = 'sawtooth';
+  o2.type = 'square';
+  o1.frequency.value = freq;
+  o2.frequency.value = freq * 1.005;
+  
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(5000, t);
+  filter.frequency.exponentialRampToValueAtTime(1000, t + 0.15);
+  
+  g.gain.setValueAtTime(0.06, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  
+  o1.connect(filter); o2.connect(filter);
+  filter.connect(g); g.connect(bgmGain);
+  
+  o1.start(t); o2.start(t);
+  o1.stop(t + 0.2); o2.stop(t + 0.2);
+}
+
+function startBgm() {
+  if (bgmTimer) return;
+  bgmTimer = setInterval(function () {
+    if (!actx || !S.audioOn) return;
+    
+    if (step % 4 === 0) playKick();
+    if (step % 8 === 4) playSnare();
+    if (step % 2 === 1) playHiHat();
+    if (step % 4 === 0) playBass(130.81);
+    
+    var melody = [
+      523.25, 0, 659.25, 0, 783.99, 0, 1046.5, 0,
+      783.99, 0, 659.25, 0, 523.25, 0, 587.33, 0
+    ];
+    if (melody[step] > 0) playLead(melody[step]);
+    
+    step++;
+    if (step >= 16) step = 0;
+  }, 88);
+}
+
+// ---------------- 复刻《行程结算》的嘟嘟声 ----------------
+function playPing() {
+  if (!actx) return;
+  var o = actx.createOscillator();
+  var g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(880, actx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(440, actx.currentTime + 0.2);
+  g.gain.setValueAtTime(0.1, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.3);
+  o.connect(g).connect(actx.destination); // 直接连接，保持音量不被 BGM 压低
+  o.start(); o.stop(actx.currentTime + 0.3);
+}
+
+function setMasterVolume(on) {
+  if (!master || !actx) return;
+  var t = actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value, t);
+  master.gain.linearRampToValueAtTime(on ? 0.5 : 0.0001, t + 0.1);
+}
+
+/* ============ 页面渲染 ============ */
+function render() {
+  var bubble = $('bubble');
+  var content = $('content');
+  var timeEl = $('sbTime');
+
+  if (S.page === 'intro') {
+    timeEl.textContent = '10:00';
+    bubble.textContent = '兔~ 欢迎来到小兔老师的数学小课堂！我是你们的老师。';
+    content.innerHTML = '<button class="btn" id="btnNext">开始上课</button>';
+    $('btnNext').onclick = function () {
+      initAudio();
+      S.page = 'lesson1';
+      S.subStep = 0;
+      render();
+    };
+    return;
+  }
+
+  if (S.page === 'lesson1') {
+    timeEl.textContent = '10:02';
+    var lines = [
+      '今天我们要讲一个非常有趣的悖论——芝诺悖论。',
+      '古希腊有个哲学家叫芝诺，他提出了一个奇怪的问题。',
+      '假设阿基里斯（跑得最快的人）和乌龟赛跑，乌龟先跑 10 米。',
+      '阿基里斯跑到乌龟的起点时，乌龟又往前爬了一点……',
+      '他再跑到乌龟的位置，乌龟又往前了一点……',
+      '照这样说，阿基里斯永远追不上乌龟！',
+      '兔？真的追不上吗？我们来试试看！'
+    ];
+    bubble.textContent = lines[S.subStep] || lines[lines.length - 1];
+    content.innerHTML = '<button class="btn" id="btnNext">继续</button>';
+    $('btnNext').onclick = function () {
+      initAudio();
+      if (S.subStep < lines.length - 1) {
+        S.subStep++;
+        render();
+      } else {
+        S.page = 'demo';
+        S.subStep = 0;
+        S.ax = 0;
+        S.runSteps = 0;
+        render();
+      }
+    };
+    return;
+  }
+
+  if (S.page === 'demo') {
+    timeEl.textContent = '10:05';
+    if (S.subStep === 0) {
+      bubble.textContent = '点击下面的按钮，让阿基里斯跑一步。注意听声音哦。';
+      var gap = S.tx - S.ax;
+      var dist = gap / 85 * 10;
+      content.innerHTML =
+        '<div class="track">' +
+          '<div class="track-line"></div>' +
+          '<div class="runner" id="runner">🏃</div>' +
+          '<div class="turtle">🐢</div>' +
+        '</div>' +
+        '<div class="dist-display" id="distDisplay">距离：' + dist.toFixed(1) + ' 米</div>' +
+        '<div class="step-count" id="stepCount">已跑 0 步</div>' +
+        '<button class="btn" id="btnStep">阿基里斯跑一步</button>';
+
+      $('btnStep').onclick = function () {
+        initAudio();
+        if (S.runSteps >= 9) return; 
+        
+        S.ax = S.ax + (S.tx - S.ax) * 0.5;
+        S.runSteps++;
+
+        var runner = $('runner');
+        runner.style.left = (8 + S.ax * 0.84) + '%';
+
+        var gap2 = S.tx - S.ax;
+        var dist2 = gap2 / 85 * 10;
+        var display;
+        if (dist2 >= 0.1) {
+          display = dist2.toFixed(1);
+        } else if (dist2 >= 0.01) {
+          display = dist2.toFixed(2);
+        } else if (dist2 >= 0.001) {
+          display = dist2.toFixed(3);
+        } else {
+          display = dist2.toFixed(5);
+        }
+        $('distDisplay').textContent = '距离：' + display + ' 米';
+        $('stepCount').textContent = '已跑 ' + S.runSteps + ' 步';
+
+        if (S.runSteps < 9) {
+          // 距离越近，嘟嘟声响的次数越多
+          var pingCount = 1;
+          var interval = 250;
+          if (dist2 < 0.01) { pingCount = 4; interval = 120; }
+          else if (dist2 < 0.1) { pingCount = 3; interval = 180; }
+          else if (dist2 < 1) { pingCount = 2; interval = 220; }
+          
+          var playSeq = function(i) {
+            if (i >= pingCount) return;
+            playPing();
+            if (i < pingCount - 1) {
+              setTimeout(function(){ playSeq(i+1); }, interval);
+            }
+          };
+          playSeq(0);
+
+        } else {
+          // 第 9 步：触发极速警报
+          $('btnStep').disabled = true;
+          $('btnStep').textContent = '……';
+          bubble.textContent = '咦？阿基里斯已经非常非常接近乌龟了，但距离永远不会变成 0。';
+          
+          var count = 0;
+          var extremePing = function() {
+            playPing();
+            count++;
+            if (count < 30) {
+              setTimeout(extremePing, Math.max(30, 150 - count * 4));
+            } else {
+              setTimeout(function () {
+                S.page = 'lesson2';
+                S.subStep = 0;
+                render();
+              }, 1200);
+            }
+          };
+          extremePing();
+        }
+      };
+    }
+    return;
+  }
+
+  if (S.page === 'lesson2') {
+    timeEl.textContent = '10:10';
+    var lines2 = [
+      '但是，现实中阿基里斯肯定能追上乌龟啊！问题出在哪里呢？',
+      '关键在于：他把这段路程分成了无限多段，但每一段所需的时间也在无限缩短。',
+      '1/2 + 1/4 + 1/8 + 1/16 + …… 无限多项加起来，其实等于 1。',
+      '这就是数学里的「收敛」。无限多个步骤，加起来的时间是有限的。',
+      '所以阿基里斯能追上乌龟。芝诺悖论不是悖论，是我们对「无限」的误解。'
+    ];
+    bubble.textContent = lines2[S.subStep] || lines2[lines2.length - 1];
+    content.innerHTML = '<button class="btn" id="btnNext">继续</button>';
+    $('btnNext').onclick = function () {
+      initAudio();
+      if (S.subStep < lines2.length - 1) {
+        S.subStep++;
+        render();
+      } else {
+        S.page = 'quiz';
+        S.subStep = 0;
+        render();
+      }
+    };
+    return;
+  }
+
+  if (S.page === 'quiz') {
+    timeEl.textContent = '10:13';
+    bubble.textContent = '兔！来考考你：阿基里斯最终能追上乌龟吗？';
+    content.innerHTML =
+      '<div class="quiz-opts">' +
+        '<button class="quiz-btn" id="optA">A. 永远追不上，因为每次都要先到一半</button>' +
+        '<button class="quiz-btn" id="optB">B. 能追上，因为无限段时间加起来是有限的</button>' +
+      '</div>';
+
+    $('optA').onclick = function () {
+      initAudio();
+      $('optA').classList.add('wrong');
+      bubble.textContent = '再想想哦~ 虽然步骤是无限的，但每一步的时间越来越短。';
+    };
+    $('optB').onclick = function () {
+      initAudio();
+      $('optB').classList.add('correct');
+      bubble.textContent = '兔！答对啦！无限多项加起来也可以是有限的。';
+      setTimeout(function () {
+        S.page = 'end';
+        render();
+      }, 1800);
+    };
+    return;
+  }
+
+  if (S.page === 'end') {
+    var endOverlay = document.createElement('div');
+    endOverlay.className = 'end-overlay';
+    endOverlay.innerHTML = '<div class="end-text">数学课 一</div>';
+    $('screen').appendChild(endOverlay);
+    
+    // 触发过渡动画
+    setTimeout(function () {
+      endOverlay.classList.add('on');
+    }, 50);
+    return;
+  }
+}
+
+/* ============ BGM 开关 ============ */
+$('bgmBtn').onclick = function (e) {
+  if (e) { e.stopPropagation(); }
+  S.audioOn = !S.audioOn;
+  initAudio();
+  setMasterVolume(S.audioOn);
+  $('bgmBtn').classList.toggle('off', !S.audioOn);
+};
+
+/* ============ 拦截返回 ============ */
+try { history.pushState({ v: 1 }, '', location.href); } catch (e) {}
+window.addEventListener('popstate', function () {
+  try { history.pushState({ v: 1 }, '', location.href); } catch (e) {}
+});
+
+/* ============ 启动 ============ */
+document.addEventListener('pointerdown', initAudio, { once: true });
+
+fitStage();
+setTimeout(fitStage, 60);
+setTimeout(fitStage, 300);
+
+render();
+
+})();
+</script>
+</body>
+</html>
