@@ -32,7 +32,7 @@
 <div id="root"><div class="boot-message"><p>正在建立安全连接...</p><p style="font-size:12px;color:#78716c">正在加载页面组件，请稍候</p></div></div>
 
 <script type="text/babel">
-const { useState, useEffect, useCallback } = React;
+const { useState, useEffect, useCallback, useRef } = React;
 const WORKER_URL = "https://plain-mud-b55a.3511158918.workers.dev";
 const REQUEST_TIMEOUT = 12000;
 
@@ -343,8 +343,9 @@ function App() {
   const [activeGame,setActiveGame] = useState(null);
   const [loginModal,setLoginModal] = useState(false);
   const [password,setPassword] = useState("");
-  const [adminToken,setAdminToken] = useState(() => { try { return sessionStorage.getItem("admin_token") || ""; } catch { return ""; } });
-  const [showAdmin,setShowAdmin] = useState(false);
+  const [adminToken,setAdminToken] = useState("");
+  const [loginBusy,setLoginBusy] = useState(false);
+  const loginAttempt = useRef(0);
   const [loginError,setLoginError] = useState("");
   const [retryCount,setRetryCount] = useState(0);
 
@@ -399,16 +400,32 @@ function App() {
   };
 
 
-  const doLogin = async () => {
+  const closeLogin = () => {
+    loginAttempt.current++;
+    setLoginModal(false);
+    setLoginBusy(false);
+    setLoginError("");
+    setPassword("");
+  };
+
+  const doLogin = async event => {
+    event.preventDefault();
+    if (loginBusy || !password) return;
+    const attempt = ++loginAttempt.current;
+    setLoginBusy(true);
     setLoginError("");
     try {
       const data = await workerRequest({ action:"login", password });
+      if (attempt !== loginAttempt.current) return;
       if (data.success && data.token) {
+        closeLogin();
         setAdminToken(data.token);
-        try { sessionStorage.setItem("admin_token", data.token); } catch {}
-        setLoginModal(false); setShowAdmin(true); setPassword("");
       } else setLoginError(data.error || "密码错误");
-    } catch (e) { setLoginError(e.message || "网络连接失败"); }
+    } catch (e) {
+      if (attempt === loginAttempt.current) setLoginError(e.message || "网络连接失败");
+    } finally {
+      if (attempt === loginAttempt.current) setLoginBusy(false);
+    }
   };
 
   const filteredGames = searchTerm.trim()
@@ -459,14 +476,16 @@ function App() {
           </div>) : <p className="text-center text-stone-500 text-xs py-2">未找到记录</p>}
         </div>}
         <div className="mt-6 pt-3 border-t border-stone-800 text-center">
-          <button onClick={()=>{setSearch(false);if (adminToken) setShowAdmin(true); else setLoginModal(true);}} className="text-[10px] text-stone-600 hover:text-red-500">🔐 管理员登录</button>
+          <button onClick={()=>{setSearch(false);setLoginModal(true);}} className="text-[10px] text-stone-600 hover:text-red-500">🔐 管理员登录</button>
         </div>
       </Modal>}
 
-      {loginModal && <Modal title="身份验证" onClose={()=>setLoginModal(false)}>
-        <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="输入密码" className="w-full p-2.5 bg-black border border-stone-700 text-stone-200 rounded mb-3 text-sm" autoFocus/>
+      {loginModal && <Modal title="身份验证" onClose={closeLogin}>
+        <form onSubmit={doLogin}>
+        <input type="password" aria-label="管理员密码" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="输入密码" className="w-full p-2.5 bg-black border border-stone-700 text-stone-200 rounded mb-3 text-sm" autoFocus/>
         {loginError && <p className="text-red-500 text-xs mb-3">{loginError}</p>}
-        <button onClick={doLogin} className="w-full py-2.5 bg-red-900 text-white text-sm font-bold rounded">验证进入</button>
+        <button type="submit" disabled={loginBusy || !password} className="w-full py-2.5 bg-red-900 text-white text-sm font-bold rounded disabled:opacity-50">{loginBusy ? "验证中…" : "验证进入"}</button>
+        </form>
       </Modal>}
 
       {showNotice && noticeData && <Modal title="内部通知" onClose={()=>setShowNotice(false)}>
@@ -482,7 +501,7 @@ function App() {
         <iframe title={activeGame.title} src={activeGame.resolvedPath} srcDoc={activeGame.html} className="flex-1 w-full border-0 bg-stone-950 rounded" sandbox="allow-scripts allow-forms allow-pointer-lock" allow="fullscreen; autoplay"/>
       </div>}
 
-      {showAdmin && adminToken && <AdminConsole token={adminToken} onClose={()=>setShowAdmin(false)} games={games} onRefresh={load} onPublished={recordPublished} onLogout={()=>{setAdminToken("");try{sessionStorage.removeItem("admin_token");}catch{}setShowAdmin(false);}}/>}
+      {adminToken && <AdminConsole token={adminToken} onClose={()=>setAdminToken("")} games={games} onRefresh={load} onPublished={recordPublished} onLogout={()=>setAdminToken("")}/>}
     </div>
   );
 }
