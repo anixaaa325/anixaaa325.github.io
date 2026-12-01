@@ -64,7 +64,10 @@ async function fetchJson(url, options = {}, timeout = REQUEST_TIMEOUT) {
 }
 
 async function workerRequest(payload, token = "") {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
+  if (payload.action !== "login" && payload.action !== "get_config") {
+    headers["Content-Type"] = "application/json";
+  }
   if (token) headers.Authorization = "Bearer " + token;
   return fetchJson(WORKER_URL, {
     method: "POST",
@@ -140,9 +143,13 @@ function ReplaceGameModal({ game, token, onClose, onDone }) {
   );
 }
 
-function AdminConsole({ token, games, onClose, onRefresh, onLogout }) {
-  const [tab, setTab] = useState("upload");
-  const [file, setFile] = useState(null);
+function matchesPublished(entry, game) {
+  return entry.path === game.path || entry.path.split("/").pop() === game.filename;
+}
+
+function AdminConsole({ token, games, onClose, onRefresh, onLogout, onPublished }) {
+  const [tab, setTab] = useState("manage");
+  const [files, setFiles] = useState([]);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
   const [tag, setTag] = useState("常规游戏");
@@ -179,31 +186,61 @@ function AdminConsole({ token, games, onClose, onRefresh, onLogout }) {
   });
 
   const handleUpload = async () => {
-    if (!file || !title.trim()) return setTip("请选择文件并填写名称");
-    if (!file.name.toLowerCase().endsWith(".html")) return setTip("请选择 HTML 文件");
-    if (file.size > 3 * 1024 * 1024) return setTip("HTML 文件超过 3MB 限制");
-    setBusy(true); setTip("正在上传...");
+    if (!files.length || busy) return;
+    if (files.length === 1 && !title.trim()) return setTip("请填写游戏名称");
+    setBusy(true);
+    const failed = [];
+    let count = 0;
     try {
-      const text = await file.text();
-      const b64 = btoa(unescape(encodeURIComponent(text)));
-      const { b64:imgB64, ext:imgExt } = await processImg(imgFile);
-      const d = await workerRequest({ filename:file.name, fileContent:b64, title:title.trim(), desc, tag, imageBase64:imgB64, imageExt:imgExt }, token);
-      if (!d.success) throw new Error(d.error || "上传失败");
-      setTip("发布成功");
-      await onRefresh();
-      setFile(null); setImgFile(null); setTitle(""); setDesc("");
-    } catch (e) { setTip("失败：" + e.message); }
+      const single = files.length === 1;
+      const { b64:imgB64, ext:imgExt } = await processImg(single ? imgFile : null);
+      for (const [index, file] of files.entries()) {
+        setTip(`正在上传 ${index + 1}/${files.length}：${file.name}`);
+        try {
+          if (!/\.html?$/i.test(file.name)) throw new Error("请选择 HTML 文件");
+          if (file.size > 3 * 1024 * 1024) throw new Error("HTML 文件超过 3MB");
+          const html = await file.text();
+          if (!html.trim()) throw new Error("文件为空");
+          const filename = "game-" + crypto.randomUUID() + ".html";
+          const gameTitle = single ? title.trim() : file.name.replace(/\.html?$/i, "");
+          const gameDesc = single ? desc : "";
+          const gameTag = single ? tag : "常规游戏";
+          const d = await workerRequest({
+            filename, fileContent:btoa(unescape(encodeURIComponent(html))),
+            title:gameTitle, desc:gameDesc, tag:gameTag, imageBase64:imgB64, imageExt:imgExt
+          }, token);
+          if (!d.success) throw new Error(d.error || "上传失败");
+          onPublished({
+            path:d.game?.path || d.path || filename, filename, html,
+            title:gameTitle, desc:gameDesc, tag:gameTag,
+            image:imgB64 ? "data:" + imgFile.type + ";base64," + imgB64 : ""
+          });
+          count++;
+        } catch (e) { failed.push({ file, reason:e.message }); }
+      }
+      setFiles(failed.map(item => item.file));
+      if (failed.length === 1 && !single) {
+        setTitle(failed[0].file.name.replace(/\.html?$/i, ""));
+        setDesc(""); setTag("常规游戏"); setImgFile(null);
+      }
+      if (!failed.length) { setTitle(""); setDesc(""); setTag("常规游戏"); setImgFile(null); }
+      const details = failed.map(({file, reason}) => file.name + "：" + reason);
+      setTip([`已发布 ${count} 个游戏`, ...(details.length ? ["上传失败 " + details.length + " 个", ...details] : [])].join("\n"));
+      if (count) await onRefresh(true);
+    } catch (e) { setTip("上传失败：" + e.message); }
     finally { setBusy(false); }
   };
 
   const saveEdit = async () => {
-    if (!editing) return;
+    if (!editing || !editTitle.trim()) return;
     setBusy(true);
     try {
       const { b64, ext } = await processImg(editImg);
-      const d = await workerRequest({ action:"edit", path:editing.path, newTitle:editTitle, newDesc:editDesc, imageBase64:b64, imageExt:ext }, token);
+      const d = await workerRequest({ action:"edit", path:editing.path, newTitle:editTitle.trim(), newDesc:editDesc, imageBase64:b64, imageExt:ext }, token);
       if (!d.success) throw new Error(d.error || "修改失败");
-      setEditing(null); await onRefresh(); setTip("修改成功");
+      onPublished({ ...editing, title:editTitle.trim(), desc:editDesc, ...(editImg ? { image:"data:" + editImg.type + ";base64," + b64 } : {}) }, true);
+      setEditing(null); setTip("修改成功");
+      await onRefresh(true);
     } catch (e) { setTip("失败：" + e.message); }
     finally { setBusy(false); }
   };
@@ -230,36 +267,56 @@ function AdminConsole({ token, games, onClose, onRefresh, onLogout }) {
           </div>
         </div>
         <div className="flex gap-4 mb-6 border-b border-stone-800">
-          {["upload","manage","config"].map(t => (
+          {["manage","config"].map(t => (
             <button key={t} onClick={() => setTab(t)} className={`pb-2 font-bold text-xs border-b-2 ${tab===t ? "border-red-500 text-red-400" : "border-transparent text-stone-400"}`}>
-              {t==="upload" ? "上传新游戏" : t==="manage" ? "管理游戏" : "修改公告"}
+              {t==="manage" ? "管理游戏" : "修改公告"}
             </button>
           ))}
         </div>
-        {tip && <p className={`text-xs mb-4 break-words ${tip.includes("失败") ? "text-red-500" : "text-green-500"}`}>{tip}</p>}
+        {tip && <p role="status" className={`sticky top-0 z-10 bg-stone-950 py-2 whitespace-pre-wrap text-xs mb-4 break-words ${tip.includes("失败") ? "text-red-500" : "text-green-500"}`}>{tip}</p>}
 
-        {tab==="upload" && <div className="space-y-4">
-          <label className="block text-xs text-stone-300">游戏 HTML 文件：
-            <input type="file" accept=".html,text/html" onChange={e => { const f=e.target.files?.[0] || null; setFile(f); if(f) setTitle(f.name.replace(/\.html$/i,"")); }} className="block w-full mt-1 text-stone-400"/>
-          </label>
-          <label className="block text-xs text-stone-300">封面图片 (可选)：
-            <input type="file" accept="image/*" onChange={e => setImgFile(e.target.files?.[0] || null)} className="block w-full mt-1 text-stone-400"/>
-          </label>
-          <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="游戏名称" className="w-full p-2 bg-black border border-stone-700 text-stone-200 rounded text-sm"/>
-          <input value={tag} onChange={e=>setTag(e.target.value)} placeholder="标签" className="w-full p-2 bg-black border border-stone-700 text-stone-200 rounded text-sm"/>
-          <textarea value={desc} onChange={e=>setDesc(e.target.value)} placeholder="简介" className="w-full p-2 bg-black border border-stone-700 text-stone-200 rounded text-sm" rows="3"/>
-          <button onClick={handleUpload} disabled={busy} className="w-full py-2 bg-red-900 text-white text-sm font-bold rounded disabled:opacity-50">{busy ? "上传中..." : "发布游戏"}</button>
-        </div>}
-
-        {tab==="manage" && <div className="space-y-2">
-          {games.map((g,i)=><div key={g.path || i} className="flex flex-row justify-between items-center bg-stone-900 p-3 border border-stone-800 rounded gap-2">
-            <div className="min-w-0 flex-1"><b className="text-stone-200 text-sm block truncate">{g.title || "未命名游戏"}</b></div>
-            <div className="flex gap-2 shrink-0">
-              <button onClick={()=>setReplacingGame(g)} className="text-[11px] border border-red-900 text-red-500 px-2 py-1 rounded">换源码</button>
-              <button onClick={()=>{setEditing(g);setEditTitle(g.title || "");setEditDesc(g.desc || "");setEditImg(null);}} className="text-[11px] border border-stone-700 text-stone-400 px-2 py-1 rounded">改信息</button>
+        {tab==="manage" && <div className="space-y-3">
+          {games.map(g => <article key={g.path} className="bg-stone-900 p-3 border border-stone-800 rounded">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-stone-950 rounded overflow-hidden shrink-0">
+                {g.image && <img src={g.image} alt="" className="w-full h-full object-cover"/>}
+              </div>
+              <b className="text-stone-200 text-sm truncate flex-1">{g.title || "未命名游戏"}</b>
+              {g.html !== undefined ? <span className="text-xs text-amber-400">目录同步中</span> :
+                <div className="flex gap-2 shrink-0">
+                  <button disabled={busy} onClick={()=>setReplacingGame(g)} className="text-xs border border-red-900 text-red-400 px-2 py-1 rounded">换源码</button>
+                  <button disabled={busy} onClick={()=>{setEditing(editing?.path === g.path ? null : g);setEditTitle(g.title || "");setEditDesc(g.desc || "");setEditImg(null);}} className="text-xs border border-stone-700 text-stone-200 px-2 py-1 rounded">编辑</button>
+                </div>}
             </div>
-          </div>)}
+            {editing?.path === g.path && <div className="space-y-3 mt-3" key={editing.path}>
+              <label className="block text-xs">游戏名称<input value={editTitle} onChange={e=>setEditTitle(e.target.value)} className="block w-full p-2 bg-black border border-stone-700 rounded text-sm"/></label>
+              <label className="block text-xs">简介<textarea value={editDesc} onChange={e=>setEditDesc(e.target.value)} rows="2" className="block w-full p-2 bg-black border border-stone-700 rounded text-sm"/></label>
+              <label className="block text-xs">更换封面<input type="file" accept="image/*" onChange={e=>setEditImg(e.target.files?.[0] || null)} className="block w-full mt-1"/></label>
+              <button onClick={saveEdit} disabled={busy || !editTitle.trim()} className="px-4 py-2 bg-red-900 text-white text-sm rounded disabled:opacity-50">保存修改</button>
+            </div>}
+          </article>)}
           {games.length===0 && <p className="text-xs text-stone-500">当前没有游戏数据</p>}
+          <section className="space-y-3 rounded border border-dashed border-red-900 bg-stone-900 p-4">
+            <h3 className="text-sm font-bold text-stone-100">新增游戏</h3>
+            <label className="block text-xs text-stone-300">选择 HTML 文件（可多选）
+              <input type="file" multiple accept=".html,.htm,text/html" disabled={busy} onChange={e=>{
+                const selected = Array.from(e.currentTarget.files);
+                e.currentTarget.value = "";
+                if (!selected.length) return;
+                setFiles(selected); setTip(""); setImgFile(null); setDesc(""); setTag("常规游戏");
+                setTitle(selected.length === 1 ? selected[0].name.replace(/\.html?$/i, "") : "");
+              }} className="block w-full mt-2 text-sm"/>
+            </label>
+            {files.length > 0 && <ul className="max-h-32 overflow-auto text-xs text-stone-300">{files.map((file,i)=><li key={i}>{file.name}</li>)}</ul>}
+            {files.length === 1 && <div className="space-y-2">
+              <input aria-label="游戏名称" value={title} onChange={e=>setTitle(e.target.value)} className="w-full p-2 bg-black border border-stone-700 rounded text-sm"/>
+              <input aria-label="标签" value={tag} onChange={e=>setTag(e.target.value)} className="w-full p-2 bg-black border border-stone-700 rounded text-sm"/>
+              <textarea aria-label="简介" value={desc} placeholder="简介（可选）" onChange={e=>setDesc(e.target.value)} className="w-full p-2 bg-black border border-stone-700 rounded text-sm"/>
+              <label className="block text-xs">封面（可选）<input key={files[0].name + files[0].lastModified} type="file" accept="image/*" onChange={e=>setImgFile(e.target.files?.[0] || null)} className="block w-full mt-1"/></label>
+            </div>}
+            {files.length > 1 && <p className="text-xs text-stone-400">批量上传时，游戏名称默认使用文件名。</p>}
+            <button disabled={busy || !files.length} onClick={handleUpload} className="w-full py-2 bg-red-900 text-white text-sm font-bold rounded disabled:opacity-50">{busy ? "正在处理…" : files.length > 1 ? `上传 ${files.length} 个游戏` : "上传游戏"}</button>
+          </section>
         </div>}
 
         {tab==="config" && <div className="bg-stone-900 p-4 border border-stone-800 rounded">
@@ -267,14 +324,6 @@ function AdminConsole({ token, games, onClose, onRefresh, onLogout }) {
           <button onClick={saveConfig} disabled={busy} className="w-full py-2 bg-red-900 text-white text-sm font-bold rounded disabled:opacity-50">{busy ? "保存中..." : "保存公告"}</button>
         </div>}
 
-        {editing && <Modal title="修改信息" onClose={()=>setEditing(null)}>
-          <div className="space-y-3">
-            <input value={editTitle} onChange={e=>setEditTitle(e.target.value)} className="w-full p-2 bg-black border border-stone-700 text-stone-200 rounded text-sm"/>
-            <textarea value={editDesc} onChange={e=>setEditDesc(e.target.value)} className="w-full p-2 bg-black border border-stone-700 text-stone-200 rounded text-sm" rows="2"/>
-            <input type="file" accept="image/*" onChange={e=>setEditImg(e.target.files?.[0] || null)} className="w-full text-stone-400 text-xs"/>
-            <button onClick={saveEdit} disabled={busy} className="w-full py-2 bg-red-900 text-white text-sm font-bold rounded disabled:opacity-50">保存</button>
-          </div>
-        </Modal>}
         {replacingGame && <ReplaceGameModal game={replacingGame} token={token} onClose={()=>setReplacingGame(null)} onDone={onRefresh}/>}
       </div>
     </div>
@@ -282,7 +331,9 @@ function AdminConsole({ token, games, onClose, onRefresh, onLogout }) {
 }
 
 function App() {
-  const [games,setGames] = useState([]);
+  const [catalog,setCatalog] = useState([]);
+  const [published,setPublished] = useState([]);
+  const [edits,setEdits] = useState({});
   const [noticeData,setNoticeData] = useState(null);
   const [loading,setLoading] = useState(true);
   const [loadError,setLoadError] = useState("");
@@ -297,22 +348,24 @@ function App() {
   const [loginError,setLoginError] = useState("");
   const [retryCount,setRetryCount] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true); setLoadError("");
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) { setLoading(true); setLoadError(""); }
     try {
-      // 使用站点根路径，避免当前页面路径变化导致相对地址错位
-      const gamesUrl = new URL("/games.json", window.location.origin);
+      // 从入口页所在目录读取游戏目录，兼容部署在 GitHub Pages 子路径的站点。
+      const gamesUrl = new URL("games.json", document.baseURI);
       gamesUrl.searchParams.set("_", String(Date.now()));
       const data = await fetchJson(gamesUrl.toString(), { method:"GET" }, 12000);
       if (!Array.isArray(data)) throw new Error("games.json 格式不正确：最外层必须是数组");
       const validGames = data.filter(g => g && typeof g === "object" && typeof g.path === "string");
-      setGames(validGames);
+      setCatalog(validGames);
+      setPublished(previous => previous.filter(game => !validGames.some(entry => matchesPublished(entry, game))));
+      setLoadError("");
       if (validGames.length === 0) setLoadError("游戏数据文件已读取，但里面没有有效游戏记录。");
     } catch (e) {
-      setGames([]);
+      if (quiet) return;
       setLoadError("游戏列表读取失败：" + e.message + "。请检查 GitHub Pages 发布状态及 games.json。");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
 
     // 公告读取失败不应阻塞游戏列表
@@ -325,6 +378,26 @@ function App() {
   }, []);
 
   useEffect(() => { load(); }, [load, retryCount]);
+  const waitingForCatalog = published.length > 0;
+  useEffect(() => {
+    if (!waitingForCatalog) return;
+    const timer = setInterval(() => { load(true); }, 20000);
+    return () => clearInterval(timer);
+  }, [load, waitingForCatalog]);
+
+  const games = [
+    ...published,
+    ...catalog.filter(entry => !published.some(game => matchesPublished(entry, game)))
+      .map(entry => edits[entry.path] ? { ...entry, ...edits[entry.path] } : entry)
+  ];
+
+  const recordPublished = (game, isEdit = false) => {
+    if (isEdit) {
+      const { title, desc, image } = game;
+      setEdits(previous => ({ ...previous, [game.path]:{ title, desc, image } }));
+    } else setPublished(previous => [game, ...previous]);
+  };
+
 
   const doLogin = async () => {
     setLoginError("");
@@ -343,6 +416,7 @@ function App() {
     : [];
 
   const openGame = g => {
+    if (g?.html !== undefined) { setActiveGame(g); return; }
     if (!g || !g.path) return;
     setActiveGame({ ...g, resolvedPath:new URL(g.path.replace(/^\/+/, ""), document.baseURI).toString() });
   };
@@ -359,7 +433,7 @@ function App() {
       <main className="p-3 flex-1 max-w-6xl mx-auto w-full">
         {noticeData && <NoticeCard notice={noticeData} onOpen={()=>setShowNotice(true)}/>}
         {loading ? <div className="w-full text-center py-10 text-stone-500">正在读取游戏档案...</div> :
-          loadError ? <div className="w-full text-center py-8 px-3 border border-red-900/60 rounded bg-stone-950">
+          loadError && games.length === 0 ? <div className="w-full text-center py-8 px-3 border border-red-900/60 rounded bg-stone-950">
             <p className="text-sm text-red-400">{loadError}</p>
             <button onClick={()=>setRetryCount(v=>v+1)} className="mt-4 px-4 py-2 border border-red-900 rounded text-xs text-stone-200">重新加载</button>
           </div> :
@@ -367,7 +441,7 @@ function App() {
             {games.map((g,i)=><div key={g.path || i} onClick={()=>openGame(g)} className="border border-stone-800 bg-stone-900 rounded-md cursor-pointer overflow-hidden flex flex-col hover:border-red-900 transition w-[calc(50%-6px)] sm:w-[calc(33.33%-8px)] md:w-[calc(25%-9px)]">
               <div className="w-full aspect-square bg-stone-950 flex items-center justify-center border-b border-stone-800 shrink-0 overflow-hidden">
                 {g.image ? <img src={new URL(g.image, document.baseURI).toString()} alt="" loading="lazy" className="w-full h-full object-cover"/> :
-                  <span className="text-3xl text-stone-600 horror-text">{g.emoji || "NO SIGNAL"}</span>}
+                  <span className="text-xl text-stone-700 horror-text">NO SIGNAL</span>}
               </div>
               <div className="p-2.5 flex-1 flex flex-col overflow-hidden">
                 <h3 className="font-bold text-stone-200 horror-text text-sm truncate">{g.title || "未命名游戏"}</h3>
@@ -385,7 +459,7 @@ function App() {
           </div>) : <p className="text-center text-stone-500 text-xs py-2">未找到记录</p>}
         </div>}
         <div className="mt-6 pt-3 border-t border-stone-800 text-center">
-          <button onClick={()=>{setSearch(false);setLoginModal(true);}} className="text-[10px] text-stone-600 hover:text-red-500">🔐 管理员登录</button>
+          <button onClick={()=>{setSearch(false);if (adminToken) setShowAdmin(true); else setLoginModal(true);}} className="text-[10px] text-stone-600 hover:text-red-500">🔐 管理员登录</button>
         </div>
       </Modal>}
 
@@ -405,10 +479,10 @@ function App() {
           <span className="font-bold text-red-500 horror-text text-sm truncate">{activeGame.title}</span>
           <button onClick={()=>setActiveGame(null)} className="text-red-500 border border-red-900 px-2 py-1 text-xs rounded shrink-0 ml-2">关闭</button>
         </div>
-        <iframe title={activeGame.title} src={activeGame.resolvedPath} className="flex-1 w-full border-0 bg-stone-950 rounded" sandbox="allow-scripts allow-forms allow-pointer-lock" allow="fullscreen; autoplay"/>
+        <iframe title={activeGame.title} src={activeGame.resolvedPath} srcDoc={activeGame.html} className="flex-1 w-full border-0 bg-stone-950 rounded" sandbox="allow-scripts allow-forms allow-pointer-lock" allow="fullscreen; autoplay"/>
       </div>}
 
-      {showAdmin && adminToken && <AdminConsole token={adminToken} onClose={()=>setShowAdmin(false)} games={games} onRefresh={load} onLogout={()=>{setAdminToken("");try{sessionStorage.removeItem("admin_token");}catch{}setShowAdmin(false);}}/>}
+      {showAdmin && adminToken && <AdminConsole token={adminToken} onClose={()=>setShowAdmin(false)} games={games} onRefresh={load} onPublished={recordPublished} onLogout={()=>{setAdminToken("");try{sessionStorage.removeItem("admin_token");}catch{}setShowAdmin(false);}}/>}
     </div>
   );
 }
