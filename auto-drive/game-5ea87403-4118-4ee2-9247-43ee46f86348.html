@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>行程结算</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;overflow:hidden;background:#050608;
+  display:flex;align-items:center;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:radial-gradient(ellipse 80% 60% at 50% 50%,transparent 40%,rgba(0,0,0,0.8) 100%);
+}
+
+.stage { position: relative; display: flex; align-items: center; justify-content: center; transform-origin: center center; }
+
+/* ============ 手机壳 ============ */
+.phone{
+  position:relative; width:390px; height:844px; border-radius:54px;
+  background:linear-gradient(150deg,#2e2e34 0%,#1c1c22 55%,#111114 100%);
+  padding:11px;
+  box-shadow:
+    0 0 0 1.5px #48484f, 0 0 0 4px #0c0c0e, 0 0 0 5px #2a2a30,
+    0 40px 100px -30px rgba(0,0,0,.95);
+}
+
+.screen{
+  position:relative; width:100%; height:100%; border-radius:44px;
+  background:#0a0b0e; overflow:hidden; display:flex; flex-direction:column;
+}
+.island{
+  position:absolute; top:11px; left:50%; transform:translateX(-50%);
+  width:110px; height:30px; border-radius:18px; background:#050506; z-index:200;
+  box-shadow:inset 0 0 2px rgba(255,255,255,.06);
+}
+
+/* ============ 状态栏 ============ */
+.statusbar{
+  position:absolute; top:0; left:0; right:0; height:54px;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 30px; z-index:100; color:#1a1c22; font-size:15px; font-weight:600;
+  transition:color 0.5s;
+}
+.sb-time{font-variant-numeric:tabular-nums;min-width:48px}
+.sb-right{display:flex;align-items:center;gap:6px}
+.sb-signal{display:flex;align-items:flex-end;gap:2px;height:11px}
+.sb-signal i{width:3px;border-radius:1px;background:#1a1c22;transition:background .5s}
+.sb-signal i:nth-child(1){height:4px}.sb-signal i:nth-child(2){height:6.5px}.sb-signal i:nth-child(3){height:9px}.sb-signal i:nth-child(4){height:11px}
+.sb-batt{width:25px;height:12px;border:1.5px solid rgba(26,28,34,.55);border-radius:3.5px;position:relative;padding:1.5px;transition:border-color .5s}
+.sb-batt::after{content:"";position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:2.5px;height:5px;border-radius:0 1.5px 1.5px 0;background:rgba(26,28,34,.55);transition:background .5s}
+.sb-batt i{display:block;height:100%;width:78%;border-radius:1.5px;background:#1a1c22;transition:background .5s}
+
+/* ============ 阶段一：导航视图 ============ */
+.view-nav {
+  position: absolute; inset: 0; background: #e8ecef;
+  display: flex; flex-direction: column; transition: opacity 1s;
+}
+canvas#navCanvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+
+/* ============ 阶段二：第一人称 3D 街景 ============ */
+.view-pov {
+  position: absolute; inset: 0; overflow: hidden; background: #cfd5dc;
+  opacity: 0; pointer-events: none; transition: opacity 1.5s;
+  display: flex; justify-content: center; align-items: center;
+}
+.view-pov.show { opacity: 1; pointer-events: auto; }
+
+canvas#povCanvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+
+/* ============ 阶段三：次日支付通知 ============ */
+.view-payment {
+  position: absolute; inset: 0; background: #f2f2f7;
+  display: flex; flex-direction: column; align-items: center; padding-top: 120px;
+  opacity: 0; pointer-events: none; transition: opacity 1s;
+}
+.view-payment.show { opacity: 1; pointer-events: auto; }
+.pay-time { font-size: 72px; font-weight: 300; color: #111; letter-spacing: -2px; }
+.pay-date { font-size: 16px; color: #666; margin-top: 5px; margin-bottom: 50px; }
+.notification {
+  background: rgba(255,255,255,0.85); width: 85%; border-radius: 18px; padding: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08); backdrop-filter: blur(10px);
+  transform: translateY(-20px); opacity: 0; transition: all 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.notification.show { transform: translateY(0); opacity: 1; }
+.notif-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.notif-app { font-size: 12px; font-weight: bold; color: #333; display: flex; align-items: center; gap: 6px; }
+.notif-app-icon { width: 20px; height: 20px; background: #ff6b35; border-radius: 5px; }
+.notif-time { font-size: 11px; color: #999; }
+.notif-title { font-size: 16px; font-weight: bold; color: #111; margin-bottom: 4px; }
+.notif-body { font-size: 14px; color: #444; line-height: 1.5; }
+.notif-amount { font-size: 24px; font-weight: 900; color: #e5484d; margin-top: 8px; }
+
+/* ============ 阶段四：最终结语 ============ */
+.view-end {
+  position: absolute; inset: 0; background: #000;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 2s;
+}
+.view-end.show { opacity: 1; pointer-events: auto; }
+.end-text {
+  color: #888; font-size: 18px; letter-spacing: 0.2em; font-weight: 300;
+  opacity: 0; transition: opacity 3s 1s;
+}
+.end-text.show { opacity: 1; }
+
+/* ============ UI 组件 ============ */
+.mini-map {
+  position: absolute; top: 60px; right: 16px; width: 90px; height: 120px;
+  background: rgba(30,30,40,0.85); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px); overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 30; opacity: 0; transition: opacity 1s;
+}
+.mini-map.show { opacity: 1; }
+.mini-map-header { font-size: 10px; color: #ff6b35; padding: 6px; text-align: center; font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.mini-map-body { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
+.mini-map-dot { width: 6px; height: 6px; background: #ff6b35; border-radius: 50%; box-shadow: 0 0 10px #ff6b35; animation: ping 1s infinite alternate; }
+@keyframes ping { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0.5; } }
+
+.order-card {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: #fff; border-radius: 20px 20px 0 0; padding: 20px 20px 30px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.05); z-index: 25;
+  transition: all 1s;
+}
+.card-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
+.status-text { font-size: 24px; font-weight: 800; color: #111; letter-spacing: -1px; transition: color 1s; }
+.distance-display {
+  font-size: 32px; font-weight: 900; color: #2b6de0; font-variant-numeric: tabular-nums;
+  transition: color 0.3s, transform 0.1s; font-family: ui-monospace, monospace;
+}
+.distance-display.danger { color: #e5484d; text-shadow: 0 0 15px rgba(229,72,77,0.3); }
+.distance-display.glitch { animation: glitchText 0.1s infinite; }
+@keyframes glitchText {
+  0% { transform: translate(0,0); } 20% { transform: translate(-3px,2px); }
+  40% { transform: translate(3px,-2px); } 60% { transform: translate(-2px,-1px); }
+  80% { transform: translate(2px,1px); } 100% { transform: translate(0,0); }
+}
+.unit { font-size: 14px; color: #999; font-weight: normal; margin-left: 4px; transition: color 1s;}
+
+.action-btns { display: flex; gap: 10px; margin-top: 20px; }
+.btn {
+  flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: bold;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-main { background: #111; color: #fff; }
+.btn-sec { background: #f5f5f5; color: #111; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
+
+.toast {
+  position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+  background: rgba(30, 30, 35, 0.95); color: #fff; padding: 16px 24px; border-radius: 16px;
+  font-size: 14px; text-align: center; line-height: 1.5; width: 240px;
+  opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 100; border: 1px solid rgba(255,255,255,0.1);
+}
+.toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+
+@keyframes shakeScreen {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(var(--shakeX), var(--shakeY)); }
+  50% { transform: translate(calc(var(--shakeX) * -1), var(--shakeY)); }
+  75% { transform: translate(var(--shakeX), calc(var(--shakeY) * -1)); }
+  100% { transform: translate(0, 0); }
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="island"></div>
+
+      <!-- 状态栏 -->
+      <div class="statusbar" id="statusbar">
+        <span class="sb-time" id="sbTime">23:48</span>
+        <div class="sb-right">
+          <div class="sb-signal"><i></i><i></i><i></i><i></i></div>
+          <div class="sb-batt"><i></i></div>
+        </div>
+      </div>
+
+      <!-- ============ 阶段一：动态导航 ============ -->
+      <div class="view-nav" id="viewNav">
+        <canvas id="navCanvas"></canvas>
+        <div class="order-card" style="position:relative; background: transparent; box-shadow: none;">
+           <div class="card-header">
+            <div>
+              <div class="status-text" id="navStatus">正在前往</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="distance-display" id="navDistance" style="color:#111">10.0</div>
+              <div class="unit">公里</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 阶段二：第一人称 3D 街景 ============ -->
+      <div class="view-pov" id="viewPov">
+        <canvas id="povCanvas"></canvas>
+        
+        <!-- 右上角悬浮地图 -->
+        <div class="mini-map" id="miniMap">
+          <div class="mini-map-header" id="mapHeader">距离 99.9 米</div>
+          <div class="mini-map-body">
+            <div class="mini-map-dot"></div>
+          </div>
+        </div>
+
+        <!-- 底部卡片 -->
+        <div class="order-card" id="povCard">
+          <div class="card-header">
+            <div>
+              <div class="status-text" id="povStatus">即将到达</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="distance-display" id="povDistance">99.9</div>
+              <div class="unit" id="povUnit">米</div>
+            </div>
+          </div>
+          <div class="action-btns">
+            <button class="btn btn-sec" id="btnContact">联系司机</button>
+            <button class="btn btn-main" id="btnArrived">我到了</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 阶段三：次日支付通知 ============ -->
+      <div class="view-payment" id="viewPayment">
+        <div class="pay-time">09:15</div>
+        <div class="pay-date">12月25日 星期三</div>
+        
+        <div class="notification" id="notif">
+          <div class="notif-header">
+            <div class="notif-app"><div class="notif-app-icon"></div>滴滴出行</div>
+            <div class="notif-time">现在</div>
+          </div>
+          <div class="notif-title">行程结束通知</div>
+          <div class="notif-body">
+            您昨夜的行程已结束。车辆已在目的地等待您 9 小时。
+            <div class="notif-amount">¥ 32.50</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 阶段四：结语 ============ -->
+      <div class="view-end" id="viewEnd">
+        <div class="end-text" id="endText">您已达到目的地</div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const el = {
+    stage: document.getElementById('stage'),
+    screen: document.getElementById('screen'),
+    sbTime: document.getElementById('sbTime'),
+    // Phase 1
+    viewNav: document.getElementById('viewNav'),
+    navCanvas: document.getElementById('navCanvas'),
+    navDistance: document.getElementById('navDistance'),
+    navStatus: document.getElementById('navStatus'),
+    // Phase 2
+    viewPov: document.getElementById('viewPov'),
+    povCanvas: document.getElementById('povCanvas'),
+    povDistance: document.getElementById('povDistance'),
+    povUnit: document.getElementById('povUnit'),
+    povStatus: document.getElementById('povStatus'),
+    mapHeader: document.getElementById('mapHeader'),
+    miniMap: document.getElementById('miniMap'),
+    btnArrived: document.getElementById('btnArrived'),
+    btnContact: document.getElementById('btnContact'),
+    // Phase 3 & 4
+    viewPayment: document.getElementById('viewPayment'),
+    notif: document.getElementById('notif'),
+    viewEnd: document.getElementById('viewEnd'),
+    endText: document.getElementById('endText'),
+    toast: document.getElementById('toast')
+  };
+
+  // 完美比例缩放
+  function fitStage() {
+    const w = 390 + 22;
+    const h = 844 + 22;
+    const scale = Math.min(window.innerWidth / w, window.innerHeight / h) * 0.95;
+    el.stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  let toastTimer = null;
+  function showToast(msg) {
+    if (toastTimer) clearTimeout(toastTimer);
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 3000);
+  }
+
+  // 音频
+  let actx = null;
+  let engineOsc = null;
+  let engineGain = null;
+
+  function initAudio() {
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    
+    if (actx && !engineOsc) {
+      engineOsc = actx.createOscillator();
+      engineGain = actx.createGain();
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 40;
+      engineGain.gain.value = 0.03;
+      engineOsc.connect(engineGain).connect(actx.destination);
+      engineOsc.start();
+    }
+  }
+
+  function playPing() {
+    if (!actx) return;
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(880, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(440, actx.currentTime + 0.2);
+    g.gain.setValueAtTime(0.1, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.3);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.3);
+  }
+
+  function playDenied() {
+    if (!actx) return;
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'square';
+    o.frequency.value = 120;
+    g.gain.setValueAtTime(0.1, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.15);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.15);
+  }
+
+  // ============ 阶段一：导航 Canvas ============
+  const nCtx = el.navCanvas.getContext('2d');
+  let nW = 390, nH = 600;
+  let mapBuildings = [];
+  let routePath = [];
+  let navAnimId = null;
+  let navProgress = 0;
+  let navStartTime = 0;
+
+  function initNavCanvas() {
+    nW = el.navCanvas.clientWidth;
+    nH = el.navCanvas.clientHeight;
+    el.navCanvas.width = nW;
+    el.navCanvas.height = nH;
+
+    mapBuildings = [];
+    for (let i = 0; i < 25; i++) {
+      let bw = 30 + Math.random() * 50;
+      let bh = 30 + Math.random() * 60;
+      let bx = Math.random() * (nW - bw);
+      let by = Math.random() * (nH - 200);
+      if (bx > nW/2 - 50 && bx < nW/2 + 50) continue;
+      mapBuildings.push({ x: bx, y: by, w: bw, h: bh });
+    }
+
+    routePath = [
+      { x: 60, y: nH },
+      { x: 60, y: 450 },
+      { x: 200, y: 450 },
+      { x: 200, y: 250 },
+      { x: 320, y: 250 },
+      { x: 320, y: 80 }
+    ];
+    navStartTime = performance.now();
+  }
+
+  // 绘制俯视汽车图标
+  function drawCarIcon(ctx, x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    
+    // 车身
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#2b6de0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-8, -12, 16, 24, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // 前挡风玻璃
+    ctx.fillStyle = '#2b6de0';
+    ctx.beginPath();
+    ctx.roundRect(-6, -8, 12, 6, 2);
+    ctx.fill();
+
+    // 后挡风玻璃
+    ctx.beginPath();
+    ctx.roundRect(-6, 6, 12, 4, 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawNav() {
+    if (!navAnimId) return;
+    let now = performance.now();
+    let elapsed = now - navStartTime;
+    navProgress = Math.min(1, elapsed / 35000);
+
+    nCtx.fillStyle = '#e8ecef';
+    nCtx.fillRect(0, 0, nW, nH);
+    nCtx.strokeStyle = 'rgba(0,0,0,0.05)';
+    nCtx.lineWidth = 1;
+    for(let i=0; i<nW; i+=20) { nCtx.beginPath(); nCtx.moveTo(i,0); nCtx.lineTo(i,nH); nCtx.stroke(); }
+    for(let i=0; i<nH; i+=20) { nCtx.beginPath(); nCtx.moveTo(0,i); nCtx.lineTo(nW,i); nCtx.stroke(); }
+
+    nCtx.fillStyle = '#cbd2d9';
+    mapBuildings.forEach(b => {
+      nCtx.fillRect(b.x, b.y, b.w, b.h);
+    });
+
+    let totalDist = 0;
+    let segLens = [];
+    for (let i = 0; i < routePath.length - 1; i++) {
+      let dx = routePath[i+1].x - routePath[i].x;
+      let dy = routePath[i+1].y - routePath[i].y;
+      let l = Math.sqrt(dx*dx + dy*dy);
+      segLens.push(l);
+      totalDist += l;
+    }
+
+    let targetDist = totalDist * navProgress;
+    let accumulated = 0;
+    let carX = routePath[0].x;
+    let carY = routePath[0].y;
+    let carAngle = 0;
+
+    nCtx.beginPath();
+    nCtx.moveTo(routePath[0].x, routePath[0].y);
+
+    for (let i = 0; i < segLens.length; i++) {
+      if (accumulated + segLens[i] < targetDist) {
+        accumulated += segLens[i];
+        nCtx.lineTo(routePath[i+1].x, routePath[i+1].y);
+      } else {
+        let ratio = (targetDist - accumulated) / segLens[i];
+        carX = routePath[i].x + (routePath[i+1].x - routePath[i].x) * ratio;
+        carY = routePath[i].y + (routePath[i+1].y - routePath[i].y) * ratio;
+        
+        // 计算角度
+        let dx = routePath[i+1].x - routePath[i].x;
+        let dy = routePath[i+1].y - routePath[i].y;
+        carAngle = Math.atan2(dy, dx) - Math.PI / 2; // 因为小车默认朝上
+
+        nCtx.lineTo(carX, carY);
+        break;
+      }
+    }
+
+    // 画路线
+    nCtx.strokeStyle = '#2b6de0';
+    nCtx.lineWidth = 6;
+    nCtx.lineCap = 'round';
+    nCtx.lineJoin = 'round';
+    nCtx.stroke();
+
+    // 画小车
+    drawCarIcon(nCtx, carX, carY, carAngle);
+
+    if (navProgress >= 1 && !isEnding) {
+      el.navStatus.textContent = "正在进入小区...";
+      navAnimId = null;
+      setTimeout(startPhase2, 1500);
+      return;
+    }
+
+    navAnimId = requestAnimationFrame(drawNav);
+  }
+
+  // ============ 阶段二：第一人称 Canvas 3D ============
+  const pCtx = el.povCanvas.getContext('2d');
+  let pW = 390, pH = 844;
+  let povAnimId = null;
+  let povTime = 0;
+  let currentShake = 0;
+  let cameraZ = 0; // 摄像机沿 Z 轴的位置
+
+  // 预设的楼群 (z是固定的世界坐标)
+  const buildingsData = [];
+  for (let i = 0; i < 20; i++) {
+    const isLeft = i % 2 === 0;
+    buildingsData.push({
+      x: isLeft ? -50 - Math.random() * 20 : 50 + Math.random() * 20,
+      width: 60 + Math.random() * 40,
+      height: 300 + Math.random() * 500,
+      z: i * 150 + Math.random() * 50,
+      windowColor: Math.random() > 0.7 ? '#ffeb3b' : '#88929e'
+    });
+  }
+
+  function initPovCanvas() {
+    pW = el.povCanvas.clientWidth;
+    pH = el.povCanvas.clientHeight;
+    el.povCanvas.width = pW;
+    el.povCanvas.height = pH;
+  }
+
+  const HORIZON_Y = 0.55;
+  const FOV = 600;
+
+  // 关键修复：相对 Z 轴，z 越小越近
+  function project(x, y, z) {
+    const scale = FOV / (FOV + z);
+    return {
+      x: pW / 2 + x * scale,
+      y: pH * HORIZON_Y - y * scale,
+      scale: scale
+    };
+  }
+
+  function drawPov() {
+    if (!povAnimId) return;
+    povTime += 0.016;
+
+    // 让车一直往前开
+    cameraZ += speed;
+
+    let shakeX = 0, shakeY = 0;
+    if (currentShake > 0) {
+      shakeX = (Math.random() - 0.5) * currentShake;
+      shakeY = (Math.random() - 0.5) * currentShake;
+      el.screen.style.setProperty('--shakeX', shakeX + 'px');
+      el.screen.style.setProperty('--shakeY', shakeY + 'px');
+      el.screen.style.animation = 'shakeScreen 0.05s infinite';
+    } else {
+      el.screen.style.animation = 'none';
+    }
+
+    pCtx.fillStyle = '#cfd5dc';
+    pCtx.fillRect(0, 0, pW, pH);
+
+    const horizonY = pH * HORIZON_Y;
+    pCtx.fillStyle = '#889099';
+    pCtx.fillRect(0, horizonY, pW, pH - horizonY);
+
+    const skyProj = project(0, 0, 2000);
+    pCtx.beginPath();
+    pCtx.moveTo(pW/2 - 2000, pH);
+    pCtx.lineTo(pW/2 + 2000, pH);
+    pCtx.lineTo(pW/2 + 50, skyProj.y);
+    pCtx.lineTo(pW/2 - 50, skyProj.y);
+    pCtx.fillStyle = '#707880';
+    pCtx.fill();
+
+    // 绘制向后退的虚线
+    for (let z = 0; z < 2000; z += 80) {
+      let relativeZ = z - (cameraZ % 80);
+      if (relativeZ < 0) relativeZ += 80;
+      
+      const pL1 = project(-48, -50, relativeZ);
+      const pL2 = project(-48, -50, relativeZ + 40);
+      const pR1 = project(48, -50, relativeZ);
+      const pR2 = project(48, -50, relativeZ + 40);
+      
+      if (pL1.y > horizonY && pL1.y < pH) {
+        pCtx.beginPath(); pCtx.moveTo(pL1.x, pL1.y); pCtx.lineTo(pL2.x, pL2.y); pCtx.lineWidth = 3 * pL1.scale; pCtx.strokeStyle='#fff'; pCtx.stroke();
+        pCtx.beginPath(); pCtx.moveTo(pR1.x, pR1.y); pCtx.lineTo(pR2.x, pR2.y); pCtx.lineWidth = 3 * pR1.scale; pCtx.stroke();
+      }
+    }
+
+    // 中心虚线
+    for (let z = 0; z < 2000; z += 100) {
+      let relativeZ = z - (cameraZ % 100);
+      if (relativeZ < 0) relativeZ += 100;
+      
+      const p1 = project(0, -50, relativeZ);
+      const p2 = project(0, -50, relativeZ + 50);
+      
+      if (p1.y > horizonY && p1.y < pH) {
+        pCtx.beginPath();
+        pCtx.moveTo(pW/2 - 3 * p1.scale, p1.y);
+        pCtx.lineTo(pW/2 + 3 * p1.scale, p1.y);
+        pCtx.lineTo(pW/2 + 3 * p2.scale, p2.y);
+        pCtx.lineTo(pW/2 - 3 * p2.scale, p2.y);
+        pCtx.fill();
+      }
+    }
+
+    // 绘制高楼 (迎面靠近)
+    // 按照相对 Z 轴从大到小排序，远的先画
+    const sorted = [...buildingsData].sort((a, b) => {
+      let za = a.z - (cameraZ % 3000);
+      if (za < 0) za += 3000;
+      let zb = b.z - (cameraZ % 3000);
+      if (zb < 0) zb += 3000;
+      return zb - za;
+    });
+
+    for (let b of sorted) {
+      let z = b.z - (cameraZ % 3000);
+      if (z < 0) z += 3000;
+      
+      if (z < 10 || z > 2500) continue;
+
+      const pBottom = project(b.x, -50, z);
+      const pTop = project(b.x, b.height, z);
+      
+      const bw = b.width * pBottom.scale;
+      const bh = pBottom.y - pTop.y;
+
+      if (pBottom.y < horizonY) continue;
+
+      // 楼体
+      pCtx.fillStyle = '#f8f9fa';
+      pCtx.fillRect(pBottom.x, pTop.y, bw, bh);
+      
+      // 阴影
+      pCtx.fillStyle = '#d1d5db';
+      if (b.x < 0) {
+        pCtx.fillRect(pBottom.x + bw - 4 * pBottom.scale, pTop.y, 4 * pBottom.scale, bh); 
+      } else {
+        pCtx.fillRect(pBottom.x, pTop.y, 4 * pBottom.scale, bh); 
+      }
+      
+      // 窗户
+      if (bw > 10) {
+        const cols = Math.max(1, Math.floor(bw / (12 * pBottom.scale)));
+        const rows = Math.max(1, Math.floor(bh / (18 * pBottom.scale)));
+        for (let c = 0; c < cols; c++) {
+          for (let r = 0; r < rows; r++) {
+            pCtx.fillStyle = Math.sin(c * r + b.z) > 0.5 ? b.windowColor : '#88929e';
+            const winW = 5 * pBottom.scale;
+            const winH = 7 * pBottom.scale;
+            const gapX = (bw / cols);
+            const gapY = (bh / rows);
+            pCtx.fillRect(pBottom.x + c * gapX + gapX/2 - winW/2, pTop.y + r * gapY + gapY/2 - winH/2, winW, winH);
+          }
+        }
+      }
+    }
+
+    // 车灯
+    let grdL = pCtx.createRadialGradient(pW/2 - 70, pH*0.85, 10, pW/2 - 70, pH*0.85, 120);
+    grdL.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
+    grdL.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    pCtx.fillStyle = grdL;
+    pCtx.beginPath(); pCtx.arc(pW/2 - 70, pH*0.85, 120, 0, Math.PI*2); pCtx.fill();
+
+    let grdR = pCtx.createRadialGradient(pW/2 + 70, pH*0.85, 10, pW/2 + 70, pH*0.85, 120);
+    grdR.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
+    grdR.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    pCtx.fillStyle = grdR;
+    pCtx.beginPath(); pCtx.arc(pW/2 + 70, pH*0.85, 120, 0, Math.PI*2); pCtx.fill();
+
+    povAnimId = requestAnimationFrame(drawPov);
+  }
+
+  // ============ 核心状态机 ============
+  let distance = 10000;
+  let timer = null;
+  let isEnding = false;
+  let speed = 4; // 车辆向前的初始速度
+
+  function formatDistance(d) {
+    if (d >= 1000) return { num: (d / 1000).toFixed(1), unit: '公里' };
+    if (d >= 1) return { num: d.toFixed(1), unit: '米' };
+    if (d >= 0.1) return { num: d.toFixed(2), unit: '米' };
+    let decimals = Math.max(3, Math.floor(Math.log10(1 / d)) + 1);
+    if (decimals > 15) decimals = 15;
+    return { num: d.toFixed(decimals), unit: '米' };
+  }
+
+  function startPhase1() {
+    el.sbTime.textContent = '23:48';
+    initNavCanvas();
+    navAnimId = requestAnimationFrame(drawNav);
+
+    let p1Dist = 10.0;
+    const navTimer = setInterval(() => {
+      p1Dist -= 0.5; 
+      if (p1Dist < 0.1) p1Dist = 0.1;
+      el.navDistance.textContent = p1Dist.toFixed(1);
+    }, 1500);
+  }
+
+  function startPhase2() {
+    el.sbTime.textContent = '00:25';
+    
+    el.viewNav.style.opacity = '0';
+    setTimeout(() => {
+      el.viewNav.style.display = 'none';
+      el.viewPov.classList.add('show');
+      setTimeout(() => el.miniMap.classList.add('show'), 500);
+    }, 1000);
+
+    initPovCanvas();
+    povAnimId = requestAnimationFrame(drawPov);
+
+    distance = 99.9;
+    updatePovUI();
+
+    if (!timer) timer = setTimeout(nextTick, 3000);
+  }
+
+  function nextTick() {
+    if (isEnding) return;
+
+    distance = distance / 2;
+    updatePovUI();
+    playPing();
+
+    let tickRate = 2000; 
+    if (distance < 10) tickRate = 1200;
+    if (distance < 0.1) tickRate = 500;
+    if (distance < 0.00001) tickRate = 150;
+
+    timer = setTimeout(nextTick, tickRate);
+  }
+
+  function updatePovUI() {
+    const fmt = formatDistance(distance);
+    el.povDistance.textContent = fmt.num;
+    el.povUnit.textContent = fmt.unit;
+    el.mapHeader.textContent = `距离 ${fmt.num} ${fmt.unit}`;
+
+    if (distance < 10) {
+      speed = 15;
+      currentShake = 3; 
+      el.povDistance.classList.add('danger');
+      el.povStatus.textContent = "导航异常";
+      el.btnArrived.disabled = false;
+    }
+    if (distance < 0.1) {
+      speed = 40;
+      currentShake = 10; 
+      el.povDistance.classList.add('glitch');
+      el.screen.classList.add('night'); 
+    }
+    if (distance < 0.0001) {
+      speed = 120;
+      currentShake = 25; 
+    }
+
+    if (engineOsc && actx) {
+      let freq = 40;
+      if (distance < 10) freq = 100;
+      if (distance < 0.1) freq = 300;
+      if (distance < 0.0001) freq = 800;
+      engineOsc.frequency.setValueAtTime(freq, actx.currentTime);
+    }
+
+    if (distance < 1e-12) {
+      triggerEnding();
+    }
+  }
+
+  el.btnContact.addEventListener('click', () => {
+    showToast("周师傅：马上到了，就在您楼下。");
+  });
+
+  el.btnArrived.addEventListener('click', () => {
+    initAudio();
+    if (distance <= 10) {
+      playDenied();
+      showToast(`位置校验失败。\n距离终点还有 ${formatDistance(distance).num} ${formatDistance(distance).unit}，请继续前进。`);
+      
+      el.povDistance.style.transform = 'translateX(6px)';
+      setTimeout(() => el.povDistance.style.transform = 'translateX(-6px)', 50);
+      setTimeout(() => el.povDistance.style.transform = 'translateX(0)', 100);
+    } else {
+      showToast("您尚未到达小区，无法点击“我到了”。");
+    }
+  });
+
+  function triggerEnding() {
+    isEnding = true;
+    clearTimeout(timer);
+    if (navAnimId) cancelAnimationFrame(navAnimId);
+    if (povAnimId) cancelAnimationFrame(povAnimId);
+    
+    el.povDistance.textContent = "0.000000000000000";
+    
+    if (actx && engineGain) {
+      engineGain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 2);
+    }
+
+    el.screen.style.animation = 'shakeScreen 0.02s infinite';
+    el.screen.style.setProperty('--shakeX', '30px');
+    el.screen.style.setProperty('--shakeY', '30px');
+    
+    setTimeout(() => {
+      el.screen.style.animation = 'none';
+      el.screen.style.background = '#000';
+      el.viewPov.classList.remove('show');
+      el.screen.classList.remove('night');
+      
+      setTimeout(() => {
+        el.viewPayment.classList.add('show');
+        el.sbTime.textContent = '09:15';
+        
+        setTimeout(() => {
+          el.notif.classList.add('show');
+          
+          setTimeout(() => {
+            el.notif.classList.remove('show');
+            el.viewPayment.style.opacity = '0';
+            
+            setTimeout(() => {
+              el.viewPayment.style.display = 'none';
+              el.viewEnd.classList.add('show');
+              
+              setTimeout(() => el.endText.classList.add('show'), 500);
+            }, 1000);
+          }, 6000);
+        }, 800);
+      }, 1500);
+    }, 3000);
+  }
+
+  startPhase1();
+
+  document.body.addEventListener('pointerdown', () => {
+    initAudio();
+  }, { once: true });
+
+})();
+</script>
+</body>
+</html>
